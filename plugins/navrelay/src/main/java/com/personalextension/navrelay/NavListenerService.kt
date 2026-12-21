@@ -51,7 +51,7 @@ class NavListenerService : NotificationListenerService() {
         val decision = RelayRules.decide(state, step, settings.marks)
         state = decision.state
         if (decision.send) {
-            val content = NavParser.content(step, settings.arrows)
+            val content = NavParser.content(step, settings.arrowStyle, settings.barStyle)
             RelayNotify.post(this, content)
             lastSent = content
         }

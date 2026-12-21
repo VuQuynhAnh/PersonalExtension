@@ -15,9 +15,29 @@ data class NavStep(
 /** Nội dung thông báo phát lại cho đồng hồ: tiêu đề ngắn để liếc là hiểu, dòng dưới là câu chỉ dẫn. */
 data class RelayContent(val title: String, val text: String?)
 
-/** Hướng rẽ đoán từ câu chỉ dẫn, kèm mũi tên chữ đặt đầu tiêu đề (đồng hồ không nhận được ảnh mũi tên của Maps). */
-enum class Turn(val arrow: String) {
-    LEFT("←"), RIGHT("→"), SLIGHT_LEFT("↖"), SLIGHT_RIGHT("↗"), STRAIGHT("↑"), UTURN("↩"), ROUNDABOUT("↻"), ARRIVE("●"), UNKNOWN(""),
+/** Kiểu mũi tên đầu tiêu đề (NAV-UC01/BR-3): phông chữ mỗi đồng hồ hiện được ký tự khác nhau, nên người dùng chọn. */
+enum class ArrowStyle(val label: String) { THIN("Mảnh ←"), BOLD("Đậm ⬅"), OFF("Tắt") }
+
+/** Ký tự ô đầy / ô rỗng của thanh tiến độ tới chỗ rẽ (NAV-UC01/BR-8). */
+enum class BarStyle(val full: String, val empty: String) {
+    SQUARE("■", "□"), DOT("●", "○"), BLOCK("▰", "▱"), OFF("", "");
+
+    val label: String get() = if (this == OFF) "Tắt" else full + full + empty
+}
+
+/**
+ * Hướng rẽ đoán từ câu chỉ dẫn, kèm mũi tên chữ mảnh và đậm (đồng hồ không nhận được ảnh mũi tên của Maps). Hướng
+ * không có mũi tên đậm riêng thì dùng chung ký tự mảnh.
+ */
+enum class Turn(private val thin: String, private val bold: String) {
+    LEFT("←", "⬅"), RIGHT("→", "➡"), SLIGHT_LEFT("↖", "⬉"), SLIGHT_RIGHT("↗", "⬈"), STRAIGHT("↑", "⬆"),
+    UTURN("↩", "↩"), ROUNDABOUT("↻", "↻"), ARRIVE("●", "●"), UNKNOWN("", "");
+
+    fun arrow(style: ArrowStyle): String = when (style) {
+        ArrowStyle.THIN -> thin
+        ArrowStyle.BOLD -> bold
+        ArrowStyle.OFF -> ""
+    }
 }
 
 /**
@@ -92,17 +112,31 @@ object NavParser {
         }
     }
 
+    /** Số ô của thanh tiến độ và quãng đường thanh biểu diễn: mỗi ô 200 m, còn 1 km trở lên thì thanh rỗng. */
+    const val BAR_CELLS = 5
+    const val BAR_SPAN_M = 1000
+
     /**
-     * Thông báo phát lại (NAV-UC01/BR-3): tiêu đề là mũi tên và khoảng cách ("← 200 m") để liếc đồng hồ là biết,
-     * dòng dưới là câu chỉ dẫn. [arrows] tắt khi phông chữ của đồng hồ hiện mũi tên thành ô vuông.
+     * Thanh tiến độ tới chỗ rẽ (NAV-UC01/BR-8): càng gần càng đầy, liếc là biết sắp tới. Với các mốc mặc định:
+     * 500 m ba ô, 200 m bốn ô, 50 m đầy. Không đọc được khoảng cách hay đã tắt thì không có thanh.
      */
-    fun content(step: NavStep, arrows: Boolean): RelayContent {
-        val arrow = if (arrows) turn(step.instruction).arrow else ""
-        val head = listOf(arrow, step.distanceText.orEmpty()).filter { it.isNotEmpty() }.joinToString(" ")
-        if (head.isEmpty() || (step.distanceText == null && step.instruction.isNotEmpty())) {
+    fun progressBar(meters: Int?, style: BarStyle): String? {
+        if (meters == null || style == BarStyle.OFF) return null
+        val filled = ((BAR_SPAN_M - meters).toDouble() / (BAR_SPAN_M / BAR_CELLS)).roundToInt().coerceIn(0, BAR_CELLS)
+        return style.full.repeat(filled) + style.empty.repeat(BAR_CELLS - filled)
+    }
+
+    /**
+     * Thông báo phát lại (NAV-UC01/BR-3, BR-8): tiêu đề là mũi tên, khoảng cách và thanh tiến độ ("← 200 m ■■■■□") để
+     * liếc đồng hồ là biết, dòng dưới là câu chỉ dẫn. Kiểu mũi tên, kiểu thanh do người dùng chọn theo cái đồng hồ hiện được.
+     */
+    fun content(step: NavStep, arrows: ArrowStyle, bar: BarStyle): RelayContent {
+        val arrow = turn(step.instruction).arrow(arrows)
+        if (step.distanceText == null) {
             // Không có khoảng cách: câu chỉ dẫn lên tiêu đề, giữ mũi tên phía trước
             return RelayContent(listOf(arrow, step.instruction).filter { it.isNotEmpty() }.joinToString(" "), null)
         }
+        val head = listOfNotNull(arrow.ifEmpty { null }, step.distanceText, progressBar(step.meters, bar)).joinToString(" ")
         return RelayContent(head, step.instruction.ifEmpty { null })
     }
 }

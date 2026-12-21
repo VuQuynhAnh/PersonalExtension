@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -89,8 +90,13 @@ class MainActivity : ComponentActivity() {
         tick.intValue++
     }
 
-    internal fun setArrows(on: Boolean) {
-        NavSettings(this).arrows = on
+    internal fun setArrowStyle(style: ArrowStyle) {
+        NavSettings(this).arrowStyle = style
+        tick.intValue++
+    }
+
+    internal fun setBarStyle(style: BarStyle) {
+        NavSettings(this).barStyle = style
         tick.intValue++
     }
 
@@ -131,8 +137,8 @@ class MainActivity : ComponentActivity() {
 
     /**
      * Thử cho đồng hồ (NAV-UC01/BR-5): chờ người dùng về màn hình chính và khoá máy (app đồng hồ thường chỉ chuyển khi
-     * điện thoại khoá) rồi phát hai chỉ dẫn mẫu, có và không có mũi tên, để biết đồng hồ hiện được mũi tên không.
-     * Hẹn giờ nằm trong tiến trình app: vuốt app khỏi đa nhiệm là mất.
+     * điện thoại khoá) rồi phát lần lượt các chỉ dẫn mẫu, mỗi mẫu một kiểu mũi tên và một kiểu thanh tiến độ, để người
+     * dùng chọn kiểu đồng hồ hiện được. Hẹn giờ nằm trong tiến trình app: vuốt app khỏi đa nhiệm là mất.
      */
     internal fun sendWatchTest() {
         if (!canNotify()) {
@@ -141,15 +147,27 @@ class MainActivity : ComponentActivity() {
         }
         val app = applicationContext
         val handler = Handler(Looper.getMainLooper())
-        handler.postDelayed({ RelayNotify.post(app, RelayContent("← 200 m", "Thử 1/2: có mũi tên. Thấy ô vuông thì tắt Mũi tên")) }, TEST_FIRST_MS)
-        handler.postDelayed({ RelayNotify.post(app, RelayContent("200 m", "Thử 2/2: không mũi tên")) }, TEST_FIRST_MS + TEST_GAP_MS)
-        handler.postDelayed({ RelayNotify.clear(app) }, TEST_FIRST_MS + 2 * TEST_GAP_MS)
-        Toast.makeText(this, "Về màn hình chính rồi khoá máy. Hai chỉ dẫn mẫu tới đồng hồ trong khoảng ${(TEST_FIRST_MS + TEST_GAP_MS) / 1000} giây", Toast.LENGTH_LONG).show()
+        val step = NavStep("Rẽ trái", "200 m", 200)
+        TEST_STYLES.forEachIndexed { i, (arrow, bar) ->
+            // Dòng dưới nói rõ kiểu của mẫu này để đối chiếu với cái đồng hồ hiện ra
+            val content = NavParser.content(step, arrow, bar).copy(text = "Thử ${i + 1}/${TEST_STYLES.size}: mũi tên ${arrow.label}, thanh ${bar.label}")
+            handler.postDelayed({ RelayNotify.post(app, content) }, TEST_FIRST_MS + i * TEST_GAP_MS)
+        }
+        handler.postDelayed({ RelayNotify.clear(app) }, TEST_FIRST_MS + TEST_STYLES.size * TEST_GAP_MS)
+        val seconds = (TEST_FIRST_MS + (TEST_STYLES.size - 1) * TEST_GAP_MS) / 1000
+        Toast.makeText(this, "Về màn hình chính rồi khoá máy. ${TEST_STYLES.size} chỉ dẫn mẫu tới đồng hồ trong khoảng $seconds giây; ghi lại mẫu nào hiện đúng", Toast.LENGTH_LONG).show()
     }
 
     private companion object {
         const val TEST_FIRST_MS = 8_000L
         const val TEST_GAP_MS = 6_000L
+
+        /** Mỗi kiểu mũi tên và mỗi kiểu thanh xuất hiện ít nhất một lần */
+        val TEST_STYLES = listOf(
+            ArrowStyle.THIN to BarStyle.SQUARE,
+            ArrowStyle.BOLD to BarStyle.DOT,
+            ArrowStyle.THIN to BarStyle.BLOCK,
+        )
     }
 }
 
@@ -164,7 +182,8 @@ private fun NavScreen(a: MainActivity) {
     val notify = a.canNotify()
     val maps = a.mapsInstalled()
     val marks = settings.marks
-    val arrows = settings.arrows
+    val arrowStyle = settings.arrowStyle
+    val barStyle = settings.barStyle
     val lastRaw = NavListenerService.lastRaw
     val lastSent = NavListenerService.lastSent
     val ok = Color(0xFF2E7D32)
@@ -172,7 +191,7 @@ private fun NavScreen(a: MainActivity) {
 
     TabPage("Chỉ đường lên đồng hồ") {
         Text(
-            "Bắt đầu dẫn đường trong Google Maps như bình thường. Mỗi chỉ dẫn rẽ được gửi thành một thông báo ngắn (vd \"← 200 m · Rẽ trái vào Đường Láng\"), app đồng hồ chuyển sang đồng hồ và đồng hồ rung khi sắp tới chỗ rẽ.",
+            "Bắt đầu dẫn đường trong Google Maps như bình thường. Mỗi chỉ dẫn rẽ được gửi thành một thông báo ngắn (vd \"← 200 m ■■■■□ · Rẽ trái vào Đường Láng\"), app đồng hồ chuyển sang đồng hồ và đồng hồ rung khi sắp tới chỗ rẽ.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
@@ -218,18 +237,29 @@ private fun NavScreen(a: MainActivity) {
                     Text(if (mark >= 1000) "${mark / 1000} km" else "$mark m")
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Mũi tên đầu dòng")
-                    Text("Tắt nếu đồng hồ hiện mũi tên thành ô vuông", style = MaterialTheme.typography.bodySmall)
+        }
+
+        SectionCard("Hiển thị trên đồng hồ") {
+            Text("Chọn kiểu mà đồng hồ hiện đúng (bấm Thử cho đồng hồ để xem); ký tự hiện thành ô trống hay dấu hỏi thì đổi kiểu khác.", style = MaterialTheme.typography.bodySmall)
+            Text("Mũi tên", style = MaterialTheme.typography.titleSmall)
+            for (style in ArrowStyle.values()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = style == arrowStyle, onClick = { a.setArrowStyle(style) })
+                    Text(style.label)
                 }
-                Switch(checked = arrows, onCheckedChange = { a.setArrows(it) })
+            }
+            Text("Thanh tiến độ tới chỗ rẽ (mỗi ô 200 m, đầy là sắp rẽ)", style = MaterialTheme.typography.titleSmall)
+            for (style in BarStyle.values()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = style == barStyle, onClick = { a.setBarStyle(style) })
+                    Text(if (style == BarStyle.OFF) style.label else style.full.repeat(3) + style.empty.repeat(2))
+                }
             }
         }
 
         SectionCard("Thử cho đồng hồ") {
             Text(
-                "Bấm thử, về màn hình chính rồi khoá máy (đừng vuốt app khỏi đa nhiệm): hai chỉ dẫn mẫu tới đồng hồ. Không thấy gì thì kiểm Huawei Health → Thông báo → bật Personal Extension; vẫn không tới thì bật tiếng cho kênh Chỉ dẫn rẽ.",
+                "Bấm thử, về màn hình chính rồi khoá máy (đừng vuốt app khỏi đa nhiệm): ba chỉ dẫn mẫu với các kiểu mũi tên, thanh tiến độ khác nhau tới đồng hồ. Không thấy gì thì kiểm Huawei Health → Thông báo → bật Personal Extension; vẫn không tới thì bật tiếng cho kênh Chỉ dẫn rẽ.",
                 style = MaterialTheme.typography.bodySmall,
             )
             Button(onClick = { a.sendWatchTest() }, Modifier.fillMaxWidth()) { Text("Thử cho đồng hồ") }

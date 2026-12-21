@@ -217,16 +217,20 @@ thứ cần tìm → chọn **Google Lens**, **Gemini** hoặc **Chia sẻ…** 
 ## Chỉ đường lên đồng hồ
 
 Cách dùng: bắt đầu dẫn đường trong Google Maps như bình thường. App đọc thông báo dẫn đường của Maps (thông báo thường
-trực mà app đồng hồ bỏ qua) và phát lại thành thông báo thường: tiêu đề là mũi tên và khoảng cách (**← 200 m**), dòng
-dưới là câu chỉ dẫn. Đồng hồ nhận được qua app đồng hồ như mọi thông báo khác. Trên đồng hồ chỉ có chữ, không có bản đồ.
+trực mà app đồng hồ bỏ qua) và phát lại thành thông báo thường: tiêu đề là mũi tên, khoảng cách và thanh tiến độ
+(**← 200 m ■■■■□**), dòng dưới là câu chỉ dẫn. Đồng hồ nhận được qua app đồng hồ như mọi thông báo khác. Trên đồng hồ chỉ có chữ, không có bản đồ: bản đồ cần
+app chạy trên đồng hồ, mà Huawei Band không có AppGallery để cài app.
 
 - **Cài lần đầu:** mở tiện ích → **Cho phép đọc thông báo** (app chỉ xét thông báo của Google Maps, bỏ qua app khác,
   không lưu nội dung). Nút cho phép bị mờ vì app cài từ tệp APK: Cài đặt app → ⋮ → **Cho phép cài đặt bị hạn chế**.
   Cho phép thông báo. Trong Huawei Health → Thông báo → bật **Personal Extension**.
 - **Khi nào báo:** luôn báo khi có chỉ dẫn mới; báo thêm khi còn 1 km / 500 m / 200 m / 50 m (chọn được, mặc định
   500 m, 200 m, 50 m). Maps cập nhật mỗi giây nhưng chỉ những lúc này đồng hồ mới rung.
-- **Thử cho đồng hồ:** bấm, về màn hình chính rồi khoá máy: hai chỉ dẫn mẫu (có và không có mũi tên) tới đồng hồ.
-  Đồng hồ hiện mũi tên thành ô vuông thì tắt **Mũi tên đầu dòng**. Không tới thì bật tiếng cho kênh **Chỉ dẫn rẽ**
+- **Thanh tiến độ:** 5 ô, mỗi ô 200 m, càng gần chỗ rẽ càng đầy (500 m ba ô, 200 m bốn ô, 50 m đầy). Thanh đổi ở
+  mỗi lần báo, không chạy liên tục.
+- **Hiển thị trên đồng hồ:** chọn kiểu mũi tên (Mảnh ←, Đậm ⬅, Tắt) và kiểu thanh (■□, ●○, ▰▱, Tắt) mà đồng hồ hiện đúng.
+- **Thử cho đồng hồ:** bấm, về màn hình chính rồi khoá máy: ba chỉ dẫn mẫu, mỗi mẫu một kiểu mũi tên và thanh, dòng
+  dưới ghi tên kiểu. Chọn kiểu của mẫu hiện đúng. Không tới thì bật tiếng cho kênh **Chỉ dẫn rẽ**
   (kênh mặc định không kêu, không rung trên điện thoại vì Maps đã đọc chỉ dẫn).
 - **Chỉ dẫn gần nhất:** màn tiện ích hiện chữ Maps vừa gửi và chữ đã chuyển, để kiểm khi đồng hồ hiện sai.
 - **Lưu ý:** app đồng hồ thường chỉ chuyển khi điện thoại khoá màn hình. Tắt chuyển chỉ dẫn hay tắt tiện ích thì app
