@@ -23,7 +23,7 @@ không báo trùng. Khi PEX chạy ổn thì gỡ hai app cũ.
 
 *(CI tự cập nhật mục này sau mỗi lần build, đừng sửa tay.)*
 
-- Phiên bản: **0.2.53** (build #53, commit `4e9ebbc`, 2026-12-21 16:41 (giờ VN))
+- Phiên bản: **0.2.54** (build #54, commit `4fbd46e`, 2026-12-21 16:54 (giờ VN))
 - Tải APK: [personalextension.apk](https://github.com/VuQuynhAnh/PersonalExtension/releases/latest/download/personalextension.apk) (link luôn trỏ tới bản mới nhất)
 - Thay đổi: xem [Releases](https://github.com/VuQuynhAnh/PersonalExtension/releases)
 - SHA-1 khoá ký (OAuth client Android): `FF:A4:2C:DC:0E:3E:6B:B1:CF:C9:A8:67:91:52:67:6C:93:C9:C2:35`
