@@ -39,13 +39,22 @@ import com.personalextension.core.ui.SectionCard
 import com.personalextension.core.ui.StatusDot
 import com.personalextension.core.ui.TabPage
 
-/** Màn tiện ích Chỉ đường lên đồng hồ: quyền, bật/tắt, mốc báo, mũi tên, thử cho đồng hồ (NAV-UC01). */
+/** Màn tiện ích Chỉ đường lên đồng hồ: quyền, bật/tắt, mốc báo, mũi tên, cảnh báo tốc độ, thử cho đồng hồ (NAV-UC01). */
 class MainActivity : ComponentActivity() {
 
     /** Tăng mỗi lần quay lại màn để đọc lại quyền và chỉ dẫn gần nhất (người dùng vừa cấp quyền ở Cài đặt) */
     internal val tick = mutableIntStateOf(0)
 
     private val askNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick.intValue++ }
+
+    /** Bước 2 của quyền vị trí: Android 11+ mở trang cài đặt để chọn "Luôn cho phép" (NAV-UC01/BR-9). */
+    private val askBackgroundLocation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick.intValue++ }
+
+    /** Bước 1: vị trí chính xác lúc đang dùng app; Android không cho xin "Luôn cho phép" cùng lúc. */
+    private val askLocation = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        tick.intValue++
+        if (SpeedWatch.hasLocation(this) && !SpeedWatch.hasBackgroundLocation(this)) requestBackgroundLocation()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,6 +107,38 @@ class MainActivity : ComponentActivity() {
     internal fun setBarStyle(style: BarStyle) {
         NavSettings(this).barStyle = style
         tick.intValue++
+    }
+
+    /** NAV-UC01/BR-9: chọn ngưỡng mà chưa có quyền vị trí thì xin luôn */
+    internal fun setSpeedLimit(limit: Int) {
+        NavSettings(this).speedLimit = limit
+        if (limit == SpeedRules.OFF) SpeedWatch.stop(this) else requestLocation()
+        tick.intValue++
+    }
+
+    internal fun requestLocation() {
+        when {
+            !SpeedWatch.hasLocation(this) ->
+                askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            !SpeedWatch.hasBackgroundLocation(this) -> requestBackgroundLocation()
+        }
+    }
+
+    private fun requestBackgroundLocation() {
+        if (Build.VERSION.SDK_INT >= 29) askBackgroundLocation.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+    }
+
+    /** Thử cảnh báo tốc độ: như Thử cho đồng hồ, chờ người dùng khoá máy rồi phát một cảnh báo mẫu. */
+    internal fun sendSpeedTest() {
+        if (!canNotify()) {
+            requestNotify()
+            return
+        }
+        val app = applicationContext
+        val limit = NavSettings(this).speedLimit.takeIf { it != SpeedRules.OFF } ?: SpeedRules.LIMIT_OPTIONS[2]
+        val handler = Handler(Looper.getMainLooper())
+        handler.postDelayed({ RelayNotify.postSpeed(app, SpeedRules.content(limit + 5, limit)) }, TEST_FIRST_MS)
+        Toast.makeText(this, "Về màn hình chính rồi khoá máy. Cảnh báo mẫu tới đồng hồ sau ${TEST_FIRST_MS / 1000} giây", Toast.LENGTH_LONG).show()
     }
 
     /** Android 11+ mở thẳng trang của dịch vụ này; máy cũ hơn mở danh sách app được đọc thông báo */
@@ -185,6 +226,12 @@ private fun NavScreen(a: MainActivity) {
     val arrowStyle = settings.arrowStyle
     val barStyle = settings.barStyle
     val lastRaw = NavListenerService.lastRaw
+    val speedLimit = settings.speedLimit
+    val location = SpeedWatch.hasLocation(a)
+    val backgroundLocation = SpeedWatch.hasBackgroundLocation(a)
+    val gps = SpeedWatch.gpsOn(a)
+    val speedRunning = SpeedWatch.running
+    val lastKmh = SpeedWatch.lastKmh
     val lastSent = NavListenerService.lastSent
     val ok = Color(0xFF2E7D32)
     val off = MaterialTheme.colorScheme.outline
@@ -254,6 +301,39 @@ private fun NavScreen(a: MainActivity) {
                     RadioButton(selected = style == barStyle, onClick = { a.setBarStyle(style) })
                     Text(if (style == BarStyle.OFF) style.label else style.full.repeat(3) + style.empty.repeat(2))
                 }
+            }
+        }
+
+        SectionCard("Cảnh báo quá tốc độ") {
+            Text(
+                "Khi Google Maps đang dẫn đường, app đọc tốc độ GPS; đi nhanh hơn ngưỡng khoảng 3 giây thì đồng hồ rung \"Quá tốc độ: 62 km/h\", còn quá tốc độ thì nhắc lại mỗi phút. Vị trí chỉ dùng trên máy, không lưu, không gửi đi.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            for (limit in listOf(SpeedRules.OFF) + SpeedRules.LIMIT_OPTIONS) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = limit == speedLimit, onClick = { a.setSpeedLimit(limit) })
+                    Text(if (limit == SpeedRules.OFF) "Tắt" else "$limit km/h")
+                }
+            }
+            if (speedLimit != SpeedRules.OFF) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    StatusDot(if (location && backgroundLocation && gps) ok else off)
+                    Text(
+                        when {
+                            !location -> "Chưa cho phép vị trí"
+                            !backgroundLocation -> "Cần vị trí \"Luôn cho phép\" (lúc lái app không mở)"
+                            !gps -> "Vị trí của máy đang tắt"
+                            speedRunning -> "Đang đọc GPS" + (lastKmh?.let { ": $it km/h" } ?: "")
+                            else -> "Sẵn sàng, chạy khi Google Maps dẫn đường"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (!location || !backgroundLocation) {
+                    Button(onClick = { a.requestLocation() }) { Text("Cho phép vị trí") }
+                    OutlinedButton(onClick = { a.openAppSettings() }) { Text("Mở cài đặt app") }
+                }
+                OutlinedButton(onClick = { a.sendSpeedTest() }, Modifier.fillMaxWidth()) { Text("Thử cảnh báo tốc độ") }
             }
         }
 

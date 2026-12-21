@@ -24,6 +24,13 @@ object RelayNotify {
     @Volatile
     private var currentId = 0
 
+    const val SPEED_CHANNEL = "navrelay_speed"
+    private const val SPEED_TAG = "navrelay-speed"
+    private const val SPEED_TIMEOUT_MS = 30_000L
+
+    @Volatile
+    private var speedId = 0
+
     fun canPost(context: Context): Boolean =
         Build.VERSION.SDK_INT < 33 ||
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
@@ -62,6 +69,47 @@ object RelayNotify {
         nm.notify(TAG, id, n.build())
         currentId = id
         if (previous != 0) nm.cancel(TAG, previous)
+    }
+
+    /**
+     * Cảnh báo quá tốc độ (NAV-UC01/BR-9): kênh riêng để người dùng bật tiếng trên điện thoại mà không làm chỉ dẫn rẽ
+     * kêu theo; như chỉ dẫn, mỗi lần một id mới và gỡ cảnh báo trước; tự biến mất sau [SPEED_TIMEOUT_MS].
+     */
+    fun postSpeed(context: Context, content: RelayContent) {
+        if (!canPost(context)) return
+        speedChannel(context)
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        val previous = speedId
+        val id = ((System.currentTimeMillis() % Int.MAX_VALUE).toInt()).let { if (it == 0 || it == previous) it + 1 else it }
+        val n = Notification.Builder(context, SPEED_CHANNEL)
+            .setSmallIcon(R.drawable.navrelay_ic_notify)
+            .setContentTitle(content.title)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setAutoCancel(true)
+            .setTimeoutAfter(SPEED_TIMEOUT_MS)
+        if (content.text != null) n.setContentText(content.text)
+        openMaps(context)?.let { n.setContentIntent(it) }
+        nm.notify(SPEED_TAG, id, n.build())
+        speedId = id
+        if (previous != 0) nm.cancel(SPEED_TAG, previous)
+    }
+
+    /** Mức mặc định, không tiếng, không rung trên điện thoại như kênh chỉ dẫn: đồng hồ tự rung. */
+    private fun speedChannel(context: Context) {
+        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+            NotificationChannel(SPEED_CHANNEL, "Cảnh báo tốc độ", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = "Báo sang đồng hồ khi đang dẫn đường mà đi quá ngưỡng tốc độ đã chọn"
+                setSound(null, null)
+                enableVibration(false)
+                setShowBadge(false)
+            },
+        )
+    }
+
+    fun clearSpeed(context: Context) {
+        val id = speedId
+        speedId = 0
+        if (id != 0) context.getSystemService(NotificationManager::class.java)?.cancel(SPEED_TAG, id)
     }
 
     /** Hết dẫn đường hay tắt chuyển: gỡ chỉ dẫn đang hiện. */

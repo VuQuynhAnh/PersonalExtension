@@ -5,6 +5,12 @@
 
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Cảnh báo quá tốc độ (NAV-UC01/BR-9): đọc tốc độ GPS khi Google Maps đang dẫn đường. Lúc lái app không hiện màn
+         hình nào nên cần "Luôn cho phép"; vị trí chỉ dùng trong bộ nhớ, không lưu, không gửi đi -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
     <!-- Android 11+ ẩn app khác: khai để biết đã cài Google Maps và mở Maps khi bấm chỉ dẫn -->
     <queries>
         <package android:name="com.google.android.apps.maps" />

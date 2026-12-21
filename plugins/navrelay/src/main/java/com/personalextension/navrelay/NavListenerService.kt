@@ -27,6 +27,7 @@ class NavListenerService : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         connected = false
+        SpeedWatch.stop(this)
         if (instance === this) instance = null
     }
 
@@ -47,6 +48,7 @@ class NavListenerService : NotificationListenerService() {
         if (!isNavigation(n, step)) return
         val settings = NavSettings(this)
         if (!settings.relayOn) return
+        SpeedWatch.onNavigation(this)
         lastRaw = listOfNotNull(title, text).joinToString(" | ").ifEmpty { n.tickerText?.toString().orEmpty() }
         val decision = RelayRules.decide(state, step, settings.marks)
         state = decision.state
@@ -62,6 +64,7 @@ class NavListenerService : NotificationListenerService() {
         // Kết thúc dẫn đường: chuyến sau báo lại từ đầu, chỉ dẫn cũ không nằm lại trên đồng hồ
         state = RelayState()
         RelayNotify.clear(this)
+        SpeedWatch.stop(this)
     }
 
     /**
@@ -119,6 +122,7 @@ class NavListenerService : NotificationListenerService() {
         fun unbind(context: Context) {
             state = RelayState()
             RelayNotify.clear(context)
+            SpeedWatch.stop(context)
             instance?.requestUnbind()
             connected = false
         }
