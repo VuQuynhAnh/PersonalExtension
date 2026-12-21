@@ -97,9 +97,10 @@ Mục Data Access không cần thêm scope: app tự xin quyền đọc thư lú
 
 6. Ô tìm kiếm gõ **Google Chat API** → **Enable**.
 7. Trong trang Google Chat API → tab **Configuration**: App name (vd `Mail Notifier`), Avatar URL (ảnh bất kỳ, vd `https://www.gstatic.com/images/branding/product/2x/chat_48dp.png`), Description; **bỏ chọn** các tính năng tương tác (Interactive features) → **Save**. Chat API trả 404 cho mọi lời gọi nếu chưa có bước này.
-8. Trên điện thoại: tab **Tổng quan** → bấm tài khoản công ty → **Cấp quyền Chat**. Lần kiểm đầu chỉ lấy mốc; từ lần sau báo tin mới.
+8. Ô tìm kiếm gõ **People API** → **Enable**. Cần để thông báo Chat hiện tên người gửi (Chat API không trả tên); thiếu bước này thì thông báo vẫn có, tin nhắn riêng chỉ ghi "Tin nhắn riêng".
+9. Trên điện thoại: tab **Tổng quan** → bấm tài khoản công ty → **Cấp quyền Chat** (đã cấp từ bản cũ thì bấm **Cấp lại quyền Chat** một lần để thêm quyền danh bạ). Lần kiểm đầu chỉ lấy mốc; từ lần sau báo tin mới.
 
-App chỉ đọc: danh sách phòng, tin, mình là thành viên nào, cài đặt thông báo và mốc đã đọc của từng phòng. IT công ty có thể chặn Chat riêng với Gmail; khi đó app báo và ngừng tự kiểm Chat của tài khoản đó.
+App chỉ đọc: danh sách phòng, tin, mình là thành viên nào, cài đặt thông báo và mốc đã đọc của từng phòng, và tên người gửi trong danh bạ công ty. IT công ty có thể chặn Chat riêng với Gmail; khi đó app báo và ngừng tự kiểm Chat của tài khoản đó. IT chặn riêng quyền danh bạ thì app xin lại chỉ quyền Chat: tin Chat vẫn báo, chỉ thiếu tên người gửi.
 
 ### Bước 4 – Cài APK lên điện thoại (ĐT)
 

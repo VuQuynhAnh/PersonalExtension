@@ -71,7 +71,8 @@ class Prefs(context: Context) {
     fun removeAccount(email: String) {
         accounts = accounts.filterNot { it == email }
         sp.edit().remove("hid_$email").remove("reauth_$email").remove("blocked_$email")
-            .remove("chat_since_$email").remove("chat_me_$email").remove("chat_blocked_$email").apply()
+            .remove("chat_since_$email").remove("chat_me_$email").remove("chat_blocked_$email")
+            .remove("chat_names_$email").apply()
         clearBackoff(gmailSource(email))
         clearBackoff(chatSource(email))
     }
@@ -120,6 +121,29 @@ class Prefs(context: Context) {
     fun setChatMe(email: String, name: String) = sp.edit().putString("chat_me_$email", name).apply()
 
     /** Google từ chối đọc Chat của tài khoản (thường do IT chặn) và đã báo; tự kiểm bỏ qua Chat (NTF-UC01/BR-10). */
+    /**
+     * Tên người gửi tin Chat đã tra được (mã `users/…` → tên), theo tài khoản: tên đồng nghiệp ít đổi nên nhớ lại,
+     * mỗi người chỉ tra một lần (NTF-UC01/BR-5).
+     */
+    fun chatNames(email: String): Map<String, String> {
+        val raw = sp.getString("chat_names_$email", null) ?: return emptyMap()
+        return raw.split("\n").mapNotNull { line ->
+            val i = line.indexOf('\t')
+            if (i <= 0 || i == line.length - 1) null else line.substring(0, i) to line.substring(i + 1)
+        }.toMap()
+    }
+
+    /** Quá [MAX_CHAT_NAMES] người thì bỏ bộ nhớ cũ, chỉ giữ [names] mới tra, để kho cài đặt không phình mãi. */
+    fun addChatNames(email: String, names: Map<String, String>) {
+        if (names.isEmpty()) return
+        val old = chatNames(email)
+        val all = if (old.size + names.size > MAX_CHAT_NAMES) names else old + names
+        val text = all.entries.joinToString("\n") { (id, name) ->
+            id + "\t" + name.replace('\t', ' ').replace('\n', ' ')
+        }
+        sp.edit().putString("chat_names_$email", text).apply()
+    }
+
     fun chatBlocked(email: String): Boolean = sp.getBoolean("chat_blocked_$email", false)
 
     fun setChatBlocked(email: String, v: Boolean) = sp.edit().putBoolean("chat_blocked_$email", v).apply()
@@ -151,5 +175,7 @@ class Prefs(context: Context) {
 
         const val MODE_ALARM = "A"
         const val MODE_DAY_SERVICE = "B"
+
+        private const val MAX_CHAT_NAMES = 500
     }
 }

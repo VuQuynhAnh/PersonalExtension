@@ -3,10 +3,12 @@ package com.personalextension.gmail
 import android.content.Context
 import android.net.TrafficStats
 import android.os.Process
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -57,6 +59,9 @@ object CheckRunner {
 
     /** Số phòng Chat đọc cùng lúc trong một tài khoản: đủ nhanh mà không mở quá nhiều request một lúc. */
     private const val CHAT_PARALLEL_SPACES = 5
+
+    /** Tra tên người gửi không được giữ chân thông báo Chat quá lâu (NTF-UC01/BR-5). */
+    private const val NAMES_TIMEOUT_MS = 6_000L
 
     /** Lùi mốc Chat một chút để không sót tin khi đồng hồ máy lệch với Google; tin trùng đã có SeenIds chặn. */
     private const val CHAT_SKEW_MS = 2 * 60_000L
@@ -344,14 +349,46 @@ object CheckRunner {
                 }
             }.awaitAll().flatten()
         }
+        // Tra tên người gửi trước khi ghi "đã báo": app bị giết giữa lúc tra thì lần sau vẫn báo đủ (NTF-UC01/BR-5, BR-7)
+        val names = senderNames(context, prefs, email, found.map { (_, m) -> m.msg.sender })
         // Ghi "đã báo" khi mọi phòng đã đọc được, ngay trước khi phát: một phòng lỗi thì cả lần này không ghi gì, lần
         // sau đọc lại đủ (NTF-UC01/BR-7)
         val toNotify = found.filter { (_, m) -> seen.add("$email|${m.msg.name}") }
         val newCount = toNotify.size
         prefs.saveSeen(seen)
         prefs.setChatSince(email, checkStart)
-        val notified = Notifier.chats(context, email, toNotify)
+        val notified = Notifier.chats(context, email, toNotify, names)
         return AccountResult("ok", newCount, notified)
+    }
+
+    /**
+     * Tên người gửi tin Chat (NTF-UC01/BR-5): người đã tra thì lấy từ bộ nhớ, người mới thì tra People API. Chưa cấp
+     * quyền danh bạ, IT chặn, lỗi mạng hay quá [NAMES_TIMEOUT_MS] thì trả phần đã nhớ: thông báo thiếu tên chứ không
+     * hỏng lần kiểm. Nhật ký chỉ ghi mã lỗi, không ghi tên.
+     */
+    private suspend fun senderNames(context: Context, prefs: Prefs, email: String, senders: List<String>): Map<String, String> {
+        val known = prefs.chatNames(email)
+        val missing = senders.filter { it !in known && PeopleApi.personName(it) != null }.distinct()
+        if (missing.isEmpty()) return known
+        val found = withTimeoutOrNull(NAMES_TIMEOUT_MS) {
+            val token = (GoogleAuth.silentToken(context, email, GoogleAuth.CHAT_NAMES) as? GoogleAuth.Token.Ok)
+                ?.accessToken ?: return@withTimeoutOrNull null
+            try {
+                runInterruptible(Dispatchers.IO) { PeopleApi(http).names(token, missing) }
+            } catch (e: GmailApi.HttpError) {
+                if (e.code == 401) GoogleAuth.clearToken(context, token)
+                RunLog.event(context, "chat_names_error", "code=${e.code} reason=${e.reason ?: ""}")
+                null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Mạng, đọc kết quả lỗi: lần sau tra lại
+                RunLog.event(context, "chat_names_error", e.javaClass.simpleName)
+                null
+            }
+        } ?: return known
+        prefs.addChatNames(email, found)
+        return known + found
     }
 
     private suspend fun checkAccount(context: Context, api: GmailApi, prefs: Prefs, seen: SeenIds, email: String): AccountResult {

@@ -196,11 +196,17 @@ object Notifier {
     }
 
     /**
-     * Tin Google Chat mới của một tài khoản (NTF-UC01/BR-5): tiêu đề là tên phòng (tin nhắn riêng thì "Tin nhắn riêng"),
-     * nội dung là vài dòng đầu của tin. Nhiều tin một lần kiểm thì chỉ tin mới nhất kêu, như thư.
+     * Tin Google Chat mới của một tài khoản (NTF-UC01/BR-5): tin nhắn riêng lấy người gửi làm tiêu đề, phòng lấy tên
+     * phòng làm tiêu đề và dòng chính "Người gửi: nội dung" ([ChatText]); [names] là tên theo mã người gửi, thiếu thì
+     * báo như chưa biết tên. Nhiều tin một lần kiểm thì chỉ tin mới nhất kêu, như thư.
      * Trả về số tin đã báo (0 khi chưa có quyền thông báo).
      */
-    fun chats(context: Context, email: String, items: List<Pair<ChatApi.Space, ChatApi.Message>>): Int {
+    fun chats(
+        context: Context,
+        email: String,
+        items: List<Pair<ChatApi.Space, ChatApi.Message>>,
+        names: Map<String, String>,
+    ): Int {
         if (items.isEmpty() || !canPost(context)) return 0
         val nm = context.getSystemService(NotificationManager::class.java)
         val group = "chat:$email"
@@ -208,12 +214,7 @@ object Notifier {
         val loud = NotifyRules.loudIndex(items.map { (_, m) -> m.msg.createTimeMs })
         items.withIndex().sortedBy { it.index == loud }.forEach { (i, item) ->
             val (space, m) = item
-            val title = when {
-                space.type == ChatFilter.DM -> "Tin nhắn riêng"
-                space.title.isNotBlank() -> space.title
-                else -> "Nhóm chat"
-            }
-            val text = m.text.trim().take(300).ifEmpty { "(tin có tệp, thẻ hoặc hình)" }
+            val (title, text) = ChatText.shown(space.type, space.title, names[m.msg.sender], m.text)
             val n = Notification.Builder(context, CH_CHAT)
                 .setSmallIcon(R.drawable.gmail_ic_notify)
                 .setColor(ACCENT)

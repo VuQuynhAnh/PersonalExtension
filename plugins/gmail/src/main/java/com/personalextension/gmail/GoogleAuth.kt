@@ -35,6 +35,12 @@ object GoogleAuth {
         "https://www.googleapis.com/auth/chat.users.readstate.readonly",
     )
 
+    /**
+     * Quyền chỉ đọc danh bạ công ty, để thông báo Chat hiện tên người gửi (NTF-UC01/BR-5). Xin cùng màn đồng ý với
+     * [CHAT] nhưng lấy token riêng: chưa cấp hay IT chặn quyền này thì Chat vẫn báo, chỉ thiếu tên người gửi.
+     */
+    val CHAT_NAMES = listOf("https://www.googleapis.com/auth/directory.readonly")
+
     sealed class Token {
         data class Ok(val accessToken: String) : Token()
         /** Cần người dùng thao tác (đồng ý lại, chọn tài khoản…): không làm được từ nền. */

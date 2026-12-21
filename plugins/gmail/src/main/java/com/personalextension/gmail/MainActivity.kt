@@ -50,6 +50,9 @@ class MainActivity : ComponentActivity() {
     /** Màn đồng ý đang chờ là quyền đọc Chat (không phải Gmail). */
     private var pendingChat = false
 
+    /** Màn đồng ý Chat đang chờ có xin kèm quyền danh bạ để hiện tên người gửi (NTF-UC01/BR-5). */
+    private var pendingChatNames = false
+
     private val chooseAccount = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         val email = r.data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
         if (r.resultCode == RESULT_OK && email != null) authorizeAccount(email) else say("Chưa chọn tài khoản")
@@ -72,7 +75,7 @@ class MainActivity : ComponentActivity() {
                 else -> finishAdd(email, token)
             }
         } catch (e: ApiException) {
-            authFailed(email, e.statusCode)
+            if (pendingChat && pendingChatNames) authorize(email, chat = true, names = false) else authFailed(email, e.statusCode)
         } catch (e: Exception) {
             authError.value = "$email: lỗi ${e.javaClass.simpleName}"
         }
@@ -94,6 +97,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         pendingEmail = savedInstanceState?.getString(KEY_PENDING_EMAIL)
         pendingChat = savedInstanceState?.getBoolean(KEY_PENDING_CHAT) ?: false
+        pendingChatNames = savedInstanceState?.getBoolean(KEY_PENDING_CHAT_NAMES) ?: false
         enableEdgeToEdge()
         setContent { AppTheme { AppScreen(this) } }
     }
@@ -102,6 +106,7 @@ class MainActivity : ComponentActivity() {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_PENDING_EMAIL, pendingEmail)
         outState.putBoolean(KEY_PENDING_CHAT, pendingChat)
+        outState.putBoolean(KEY_PENDING_CHAT_NAMES, pendingChatNames)
     }
 
     override fun onResume() {
@@ -208,16 +213,29 @@ class MainActivity : ComponentActivity() {
 
     internal fun authorizeAccount(email: String) = authorize(email, chat = false)
 
-    /** Xin quyền đọc Google Chat cho tài khoản Workspace (NTF-UC01/BR-4); quyền Gmail không đổi. */
-    internal fun authorizeChat(email: String) = authorize(email, chat = true)
+    /**
+     * Xin quyền đọc Google Chat cho tài khoản Workspace (NTF-UC01/BR-4), kèm quyền danh bạ để thông báo hiện tên người
+     * gửi (BR-5); quyền Gmail không đổi.
+     */
+    internal fun authorizeChat(email: String) = authorize(email, chat = true, names = true)
 
-    private fun authorize(email: String, chat: Boolean) {
+    /**
+     * [names]: xin kèm quyền danh bạ. Google từ chối (vd IT chặn quyền danh bạ) thì xin lại chỉ quyền Chat, để Chat vẫn
+     * báo được, chỉ thiếu tên người gửi; người dùng huỷ màn đồng ý thì không xin lại.
+     */
+    private fun authorize(email: String, chat: Boolean, names: Boolean = false) {
         authError.value = null
         pendingEmail = email
         pendingChat = chat
+        pendingChatNames = chat && names
+        val scopes = when {
+            !chat -> GoogleAuth.GMAIL
+            names -> GoogleAuth.CHAT + GoogleAuth.CHAT_NAMES
+            else -> GoogleAuth.CHAT
+        }
         lifecycleScope.launch {
             try {
-                val result = GoogleAuth.authorize(this@MainActivity, email, if (chat) GoogleAuth.CHAT else GoogleAuth.GMAIL)
+                val result = GoogleAuth.authorize(this@MainActivity, email, scopes)
                 val pi = result.pendingIntent
                 val token = result.accessToken
                 when {
@@ -227,7 +245,7 @@ class MainActivity : ComponentActivity() {
                     else -> finishAdd(email, token)
                 }
             } catch (e: ApiException) {
-                authFailed(email, e.statusCode)
+                if (chat && names) authorize(email, chat = true, names = false) else authFailed(email, e.statusCode)
             } catch (e: Exception) {
                 authError.value = "$email: lỗi ${e.javaClass.simpleName} ${e.message ?: ""}"
             }
@@ -414,6 +432,7 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val KEY_PENDING_EMAIL = "pending_email"
         const val KEY_PENDING_CHAT = "pending_chat"
+        const val KEY_PENDING_CHAT_NAMES = "pending_chat_names"
         const val WATCH_TEST_FIRST_MS = 8_000L
         const val WATCH_TEST_GAP_MS = 6_000L
 
