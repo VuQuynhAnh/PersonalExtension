@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tiện ích Chỉ đường lên đồng hồ của Personal Extension (NAV-UC01). Chỉ đọc thông báo của Google Maps, không lưu
+     nội dung; chỉ dẫn phát lại thành thông báo của chính app để app đồng hồ chuyển sang đồng hồ -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Android 11+ ẩn app khác: khai để biết đã cài Google Maps và mở Maps khi bấm chỉ dẫn -->
+    <queries>
+        <package android:name="com.google.android.apps.maps" />
+    </queries>
+
+    <application>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:label="@string/navrelay_app_name" />
+
+        <!-- Hệ thống phải gọi được dịch vụ nên exported="true"; chỉ hệ thống có quyền BIND_NOTIFICATION_LISTENER_SERVICE
+             mới nối được, và chỉ khi người dùng cho phép đọc thông báo -->
+        <service
+            android:name=".NavListenerService"
+            android:exported="true"
+            android:label="@string/navrelay_app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+    </application>
+</manifest>

@@ -96,7 +96,7 @@ jobs:
           subjects = subprocess.run(["git", "log", "--no-merges", "--format=%s", *rng],
                                     capture_output=True, text=True, encoding="utf-8", check=True).stdout.splitlines()
           # Phạm vi commit -> tên tiện ích người dùng thấy trong app
-          names = {"gmail": "Gmail", "circlesearch": "Khoanh tìm", "lunarcalendar": "Lịch âm", "calendar": "Lịch âm"}
+          names = {"gmail": "Gmail", "circlesearch": "Khoanh tìm", "lunarcalendar": "Lịch âm", "calendar": "Lịch âm", "navrelay": "Chỉ đường"}
           pattern = re.compile(r"^(feat|fix|perf)(?:\(([^)]*)\))?!?:\s*(.+)$")
           lines = []
           for s in subjects:

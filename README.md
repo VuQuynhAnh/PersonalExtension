@@ -11,6 +11,7 @@ chạy nền và gỡ widget của nó; cài đặt và dữ liệu vẫn giữ.
 | **Gmail Assistant** | Tự kiểm Gmail và Google Chat theo khung giờ rồi phát thông báo, vì thông báo Gmail trên máy đích không đáng tin. Đang là **PoC đo khả năng chạy nền**. Chỉ quyền đọc, chỉ lấy metadata |
 | **Lịch âm** | Lịch âm Việt Nam, đổi ngày âm ↔ dương, widget lịch tháng 4x4 và **ô ngày 1x1** (thứ, ngày dương, ngày âm hôm nay). Chạy hoàn toàn trên máy |
 | **Khoanh tìm** | Thay Circle to Search của Google (máy đích không có): giữ **thanh kích hoạt** (đặt ở đâu tuỳ ý bằng toạ độ) vài giây hoặc bấm ô Cài đặt nhanh → chụp màn hình → khoanh thứ cần tìm → gửi sang **Google Lens** hoặc **Gemini** |
+| **Chỉ đường lên đồng hồ** | Đang dẫn đường bằng Google Maps thì mỗi chỉ dẫn rẽ thành một thông báo ngắn ("← 200 m · Rẽ trái vào …") để app đồng hồ (Huawei Health…) chuyển sang đồng hồ; đồng hồ rung khi có chỉ dẫn mới và khi tới gần chỗ rẽ. Cho đồng hồ không cài được app bản đồ (Huawei Band) |
 
 Chuyển từ app cũ (Gmail Assistant `app.gmailassistant`, Lịch âm `app.mylunarcalendar`): PEX là app mới, cài song song
 được. Gmail phải tạo thêm OAuth client cho package mới (Bước 3) và đăng nhập lại; chỉ bật theo dõi ở **một** app để
@@ -213,6 +214,24 @@ thứ cần tìm → chọn **Google Lens**, **Gemini** hoặc **Chia sẻ…** 
   thoại chụp → bật "Hiện cửa sổ bật lên khi chạy nền" (nút "Mở cài đặt app"). Vùng ở mép làm khó vuốt Quay lại → dời
   vùng lên cao hoặc thu hẹp.
 
+## Chỉ đường lên đồng hồ
+
+Cách dùng: bắt đầu dẫn đường trong Google Maps như bình thường. App đọc thông báo dẫn đường của Maps (thông báo thường
+trực mà app đồng hồ bỏ qua) và phát lại thành thông báo thường: tiêu đề là mũi tên và khoảng cách (**← 200 m**), dòng
+dưới là câu chỉ dẫn. Đồng hồ nhận được qua app đồng hồ như mọi thông báo khác. Trên đồng hồ chỉ có chữ, không có bản đồ.
+
+- **Cài lần đầu:** mở tiện ích → **Cho phép đọc thông báo** (app chỉ xét thông báo của Google Maps, bỏ qua app khác,
+  không lưu nội dung). Nút cho phép bị mờ vì app cài từ tệp APK: Cài đặt app → ⋮ → **Cho phép cài đặt bị hạn chế**.
+  Cho phép thông báo. Trong Huawei Health → Thông báo → bật **Personal Extension**.
+- **Khi nào báo:** luôn báo khi có chỉ dẫn mới; báo thêm khi còn 1 km / 500 m / 200 m / 50 m (chọn được, mặc định
+  500 m, 200 m, 50 m). Maps cập nhật mỗi giây nhưng chỉ những lúc này đồng hồ mới rung.
+- **Thử cho đồng hồ:** bấm, về màn hình chính rồi khoá máy: hai chỉ dẫn mẫu (có và không có mũi tên) tới đồng hồ.
+  Đồng hồ hiện mũi tên thành ô vuông thì tắt **Mũi tên đầu dòng**. Không tới thì bật tiếng cho kênh **Chỉ dẫn rẽ**
+  (kênh mặc định không kêu, không rung trên điện thoại vì Maps đã đọc chỉ dẫn).
+- **Chỉ dẫn gần nhất:** màn tiện ích hiện chữ Maps vừa gửi và chữ đã chuyển, để kiểm khi đồng hồ hiện sai.
+- **Lưu ý:** app đồng hồ thường chỉ chuyển khi điện thoại khoá màn hình. Tắt chuyển chỉ dẫn hay tắt tiện ích thì app
+  thôi đọc thông báo.
+
 ## Giờ thông báo (Gmail Assistant)
 
 - Một hay nhiều khung giờ, dùng chung cho mọi ngày (tab Thiết lập). Mặc định 06:30–22:00.
@@ -258,6 +277,7 @@ Mỗi tiện ích là một module, chỉ phụ thuộc `core`; không tiện í
 | `:plugins:gmail` | `plugins/gmail/` | Tiện ích Gmail Assistant (bảng dưới) |
 | `:plugins:lunarcalendar` | `plugins/lunarcalendar/` | Tiện ích Lịch âm: `LunarCalendar.kt` (thuật toán Hồ Ngọc Đức, múi giờ +7, can chi, tiết khí), `Holidays.kt`, `MonthGrid.kt` + `DayText.kt`, `MainActivity.kt` (View dựng trong code), `MonthWidgetProvider.kt` (lịch tháng, báo thức nửa đêm), `DayWidgetProvider.kt` (ô ngày 1x1), `AppTheme.kt` (sáng/tối) |
 | `:plugins:circlesearch` | `plugins/circlesearch/` | Tiện ích Khoanh tìm: `TriggerZoneService.kt` (vùng kích hoạt nổi), `ZoneGeometry.kt` (vị trí, cỡ, toạ độ của thanh), `EditZoneActivity.kt` (màn kéo thả), `ConsentActivity.kt` + `CaptureService.kt` (xin quyền, chụp một khung hình), `SelectActivity.kt` + `CropMath.kt` (khoanh, khung bao), `ShareTargets.kt` (gửi Lens/Gemini qua FileProvider), `CaptureTileService.kt` (ô Cài đặt nhanh), `MainActivity.kt` (màn cài đặt Compose) |
+| `:plugins:navrelay` | `plugins/navrelay/` | Tiện ích Chỉ đường lên đồng hồ: `NavListenerService.kt` (đọc thông báo Google Maps), `NavParser.kt` (tách khoảng cách, chỉ dẫn, mũi tên), `RelayRules.kt` (khi nào báo), `RelayNotify.kt` (thông báo cho đồng hồ), `MainActivity.kt` (màn cài đặt Compose) |
 
 Thêm tiện ích: tạo module `plugins/<tên>/` (tài nguyên đặt tiền tố riêng), thêm vào `settings.gradle.kts`, cài đặt
 `Plugin`, thêm một dòng vào `PluginRegistry`.

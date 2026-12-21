@@ -68,6 +68,7 @@ dependencies {
     implementation(project(":plugins:gmail"))
     implementation(project(":plugins:lunarcalendar"))
     implementation(project(":plugins:circlesearch"))
+    implementation(project(":plugins:navrelay"))
 
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.compose.ui:ui")

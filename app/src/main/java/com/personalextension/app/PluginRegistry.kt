@@ -8,11 +8,12 @@ import com.personalextension.core.Plugin
 import com.personalextension.core.PluginSwitch
 import com.personalextension.gmail.GmailPlugin
 import com.personalextension.lunarcalendar.LunarPlugin
+import com.personalextension.navrelay.NavRelayPlugin
 
 /** Mọi tiện ích của app và việc bật/tắt chúng (PLG-UC01). */
 object PluginRegistry {
     /** Thứ tự hiện trên màn Tiện ích. Thêm tiện ích: thêm module rồi thêm một dòng ở đây. */
-    val all: List<Plugin> = listOf(GmailPlugin, LunarPlugin, CirclePlugin)
+    val all: List<Plugin> = listOf(GmailPlugin, LunarPlugin, CirclePlugin, NavRelayPlugin)
 
     /**
      * Bật: bật lại các thành phần rồi để tiện ích chạy lại việc của nó. Tắt: tiện ích dừng việc nền trước, rồi mới
