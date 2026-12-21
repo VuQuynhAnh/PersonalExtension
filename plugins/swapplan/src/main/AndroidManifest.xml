@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tiện ích Chặng đổi pin của Personal Extension (SWP-UC01). Chỉ có một màn hình, không có việc nền -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Tìm nơi, tra tên nơi (Nominatim) và tìm đường xe máy (Valhalla của FOSSGIS) -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Nút "Vị trí hiện tại" của điểm đi: chỉ đọc lúc màn tiện ích đang mở, không cần "Luôn cho phép" -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
+    <!-- Android 11+ ẩn app khác: khai để mở được VinFast E-Scooter từ một lần đổi pin -->
+    <queries>
+        <package android:name="vn.vinfast.ecosystem" />
+    </queries>
+
+    <application>
+
+        <!-- Xoay màn hình không dựng lại activity: chữ đang gõ và việc đang tìm đường không mất -->
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode"
+            android:exported="false"
+            android:label="@string/swapplan_app_name"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

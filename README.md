@@ -12,6 +12,7 @@ chạy nền và gỡ widget của nó; cài đặt và dữ liệu vẫn giữ.
 | **Lịch âm** | Lịch âm Việt Nam, đổi ngày âm ↔ dương, widget lịch tháng 4x4 và **ô ngày 1x1** (thứ, ngày dương, ngày âm hôm nay). Chạy hoàn toàn trên máy |
 | **Khoanh tìm** | Thay Circle to Search của Google (máy đích không có): giữ **thanh kích hoạt** (đặt ở đâu tuỳ ý bằng toạ độ) vài giây hoặc bấm ô Cài đặt nhanh → chụp màn hình → khoanh thứ cần tìm → gửi sang **Google Lens** hoặc **Gemini** |
 | **Chỉ đường lên đồng hồ** | Đang dẫn đường bằng Google Maps thì mỗi chỉ dẫn rẽ thành một thông báo ngắn ("← 200 m · Rẽ trái vào …") để app đồng hồ (Huawei Health…) chuyển sang đồng hồ; đồng hồ rung khi có chỉ dẫn mới và khi tới gần chỗ rẽ. Cho đồng hồ không cài được app bản đồ (Huawei Band) |
+| **Chặng đổi pin** | Đi xa bằng xe máy điện VinFast thuê pin: nhập điểm đi, điểm đến và tình trạng pin, app tìm đường xe máy ngắn nhất rồi chỉ ra **khoảng nào trên đường phải đổi pin**. Xem tủ còn pin quanh đó trong app VinFast E-Scooter |
 
 Chuyển từ app cũ (Gmail Assistant `app.gmailassistant`, Lịch âm `app.mylunarcalendar`): PEX là app mới, cài song song
 được. Gmail phải tạo thêm OAuth client cho package mới (Bước 3) và đăng nhập lại; chỉ bật theo dõi ở **một** app để
@@ -236,6 +237,29 @@ app chạy trên đồng hồ, mà Huawei Band không có AppGallery để cài 
 - **Lưu ý:** app đồng hồ thường chỉ chuyển khi điện thoại khoá màn hình. Tắt chuyển chỉ dẫn hay tắt tiện ích thì app
   thôi đọc thông báo.
 
+## Chặng đổi pin
+
+Cách dùng trước một chuyến xa bằng xe máy điện:
+
+1. **Điểm đi:** bấm **Vị trí hiện tại**, hoặc gõ tên nơi rồi bấm **Tìm** và chọn trong danh sách (tối đa 5 nơi ở Việt
+   Nam). Có thể gõ thẳng toạ độ "21.0245, 105.8412".
+2. **Điểm đến:** như trên.
+3. **Pin:** pin hiện tại (%), **tầm đi khi pin đầy** (km, mặc định 70; đặt theo xe của bạn), **đổi khi còn** (%, mặc
+   định 20). App nhớ tầm đi và ngưỡng đổi cho lần sau.
+4. **Lập chặng:** app tìm đường xe máy ngắn nhất (không đi cao tốc) và chia chặng. Mỗi lần đổi hiện "đổi trước km X",
+   khoảng nên tìm tủ (10 km trước đó), tên xã/phường gần đó, nút **Bản đồ** và nút **E-Scooter**. Cuối cùng là % pin
+   ước còn khi tới nơi.
+
+- **Cách tính:** lần đổi đầu ở km = tầm × (pin hiện tại − ngưỡng) %; đổi xong coi như pin đầy, mỗi chặng sau dài
+  tầm × (100 − ngưỡng) %. Ví dụ tầm 70 km, ngưỡng 20 %, pin 80 %, chuyến 150 km: đổi trước km 42 và km 98, tới nơi còn
+  khoảng 26 %. Chở nặng, lên dốc thì tầm đi ngắn hơn: giảm tầm đi hoặc tăng ngưỡng.
+- **App không biết tủ nào còn pin:** VinFast/V-Green không công bố dữ liệu tủ. Khi sắp tới khoảng cần đổi, mở
+  E-Scooter xem tủ còn pin quanh đó.
+- **Chuyến gần nhất** được lưu trên máy, mất mạng giữa đường vẫn xem lại được.
+- **Dữ liệu và máy chủ:** bản đồ OpenStreetMap; tìm đường bằng Valhalla trên máy chủ miễn phí của FOSSGIS, tìm nơi
+  bằng Nominatim. App gửi chữ bạn gõ để tìm, toạ độ điểm đi, điểm đến và các điểm đổi tới các máy chủ này, không gửi
+  gì khác. Máy chủ miễn phí có lúc bận: thử lại sau ít phút. Thấy bản đồ sai → **Báo lỗi bản đồ**.
+
 ## Giờ thông báo (Gmail Assistant)
 
 - Một hay nhiều khung giờ, dùng chung cho mọi ngày (tab Thiết lập). Mặc định 06:30–22:00.
@@ -282,6 +306,7 @@ Mỗi tiện ích là một module, chỉ phụ thuộc `core`; không tiện í
 | `:plugins:lunarcalendar` | `plugins/lunarcalendar/` | Tiện ích Lịch âm: `LunarCalendar.kt` (thuật toán Hồ Ngọc Đức, múi giờ +7, can chi, tiết khí), `Holidays.kt`, `MonthGrid.kt` + `DayText.kt`, `MainActivity.kt` (View dựng trong code), `MonthWidgetProvider.kt` (lịch tháng, báo thức nửa đêm), `DayWidgetProvider.kt` (ô ngày 1x1), `AppTheme.kt` (sáng/tối) |
 | `:plugins:circlesearch` | `plugins/circlesearch/` | Tiện ích Khoanh tìm: `TriggerZoneService.kt` (vùng kích hoạt nổi), `ZoneGeometry.kt` (vị trí, cỡ, toạ độ của thanh), `EditZoneActivity.kt` (màn kéo thả), `ConsentActivity.kt` + `CaptureService.kt` (xin quyền, chụp một khung hình), `SelectActivity.kt` + `CropMath.kt` (khoanh, khung bao), `ShareTargets.kt` (gửi Lens/Gemini qua FileProvider), `CaptureTileService.kt` (ô Cài đặt nhanh), `MainActivity.kt` (màn cài đặt Compose) |
 | `:plugins:navrelay` | `plugins/navrelay/` | Tiện ích Chỉ đường lên đồng hồ: `NavListenerService.kt` (đọc thông báo Google Maps), `NavParser.kt` (tách khoảng cách, chỉ dẫn, hành động ngắn), `RelayRules.kt` (khi nào báo), `RelayNotify.kt` (thông báo cho đồng hồ), `MainActivity.kt` (màn cài đặt Compose) |
+| `:plugins:swapplan` | `plugins/swapplan/` | Tiện ích Chặng đổi pin: `SwapPlanner.kt` (chia chặng, kiểm thông số), `RouteLine.kt` (giải mã tuyến, điểm theo km), `OsmJson.kt` (truy vấn, đọc kết quả Nominatim/Valhalla), `OsmClient.kt` (gọi máy chủ, ≤ 1 truy vấn/giây), `CurrentLocation.kt`, `Trip.kt` + `SwapSettings.kt` (chuyến gần nhất), `MainActivity.kt` (màn Compose) |
 
 Thêm tiện ích: tạo module `plugins/<tên>/` (tài nguyên đặt tiền tố riêng), thêm vào `settings.gradle.kts`, cài đặt
 `Plugin`, thêm một dòng vào `PluginRegistry`.
