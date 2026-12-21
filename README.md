@@ -241,14 +241,14 @@ app chạy trên đồng hồ, mà Huawei Band không có AppGallery để cài 
 
 Cách dùng trước một chuyến xa bằng xe máy điện:
 
-1. **Điểm đi:** bấm **Vị trí hiện tại**, hoặc gõ tên nơi rồi bấm **Tìm** và chọn trong danh sách (tối đa 5 nơi ở Việt
-   Nam). Có thể gõ thẳng toạ độ "21.0245, 105.8412".
-2. **Điểm đến:** như trên.
-3. **Pin:** pin hiện tại (%), **tầm đi khi pin đầy** (km, mặc định 70; đặt theo xe của bạn), **đổi khi còn** (%, mặc
-   định 20). App nhớ tầm đi và ngưỡng đổi cho lần sau.
-4. **Lập chặng:** app tìm đường xe máy ngắn nhất (không đi cao tốc) và chia chặng. Mỗi lần đổi hiện "đổi trước km X",
-   khoảng nên tìm tủ (10 km trước đó), tên xã/phường gần đó, nút **Bản đồ** và nút **E-Scooter**. Cuối cùng là % pin
-   ước còn khi tới nơi.
+1. **Điểm đi, điểm đến** xếp chồng như app bản đồ: bấm **Dùng vị trí hiện tại**, hoặc gõ tên nơi rồi bấm **Tìm** và
+   chọn trong danh sách (tối đa 5 nơi ở Việt Nam). Có thể gõ thẳng toạ độ "21.0245, 105.8412". Nút **⇅** đảo hai
+   điểm cho chuyến về.
+2. **Pin hiện tại:** kéo thanh trượt. Dòng dưới là **tầm đi khi pin đầy** (mặc định 70 km; đặt theo xe của bạn) và
+   **đổi khi còn** (mặc định 20 %): bấm **Sửa** để đổi, app nhớ cho lần sau.
+3. **Lập chặng:** app tìm đường xe máy ngắn nhất (không đi cao tốc), chia chặng rồi cuộn tới **lộ trình dọc**: điểm
+   đi → các chặng (thanh pin, số km, pin đầu → cuối chặng) → các lần đổi ⚡ ("đổi trước km X", tên xã/phường gần đó,
+   khoảng nên tìm tủ, nút **Bản đồ** và **E-Scooter**) → điểm đến kèm % pin ước còn.
 
 - **Cách tính:** lần đổi đầu ở km = tầm × (pin hiện tại − ngưỡng) %; đổi xong coi như pin đầy, mỗi chặng sau dài
   tầm × (100 − ngưỡng) %. Ví dụ tầm 70 km, ngưỡng 20 %, pin 80 %, chuyến 150 km: đổi trước km 42 và km 98, tới nơi còn
@@ -306,7 +306,7 @@ Mỗi tiện ích là một module, chỉ phụ thuộc `core`; không tiện í
 | `:plugins:lunarcalendar` | `plugins/lunarcalendar/` | Tiện ích Lịch âm: `LunarCalendar.kt` (thuật toán Hồ Ngọc Đức, múi giờ +7, can chi, tiết khí), `Holidays.kt`, `MonthGrid.kt` + `DayText.kt`, `MainActivity.kt` (View dựng trong code), `MonthWidgetProvider.kt` (lịch tháng, báo thức nửa đêm), `DayWidgetProvider.kt` (ô ngày 1x1), `AppTheme.kt` (sáng/tối) |
 | `:plugins:circlesearch` | `plugins/circlesearch/` | Tiện ích Khoanh tìm: `TriggerZoneService.kt` (vùng kích hoạt nổi), `ZoneGeometry.kt` (vị trí, cỡ, toạ độ của thanh), `EditZoneActivity.kt` (màn kéo thả), `ConsentActivity.kt` + `CaptureService.kt` (xin quyền, chụp một khung hình), `SelectActivity.kt` + `CropMath.kt` (khoanh, khung bao), `ShareTargets.kt` (gửi Lens/Gemini qua FileProvider), `CaptureTileService.kt` (ô Cài đặt nhanh), `MainActivity.kt` (màn cài đặt Compose) |
 | `:plugins:navrelay` | `plugins/navrelay/` | Tiện ích Chỉ đường lên đồng hồ: `NavListenerService.kt` (đọc thông báo Google Maps), `NavParser.kt` (tách khoảng cách, chỉ dẫn, hành động ngắn), `RelayRules.kt` (khi nào báo), `RelayNotify.kt` (thông báo cho đồng hồ), `MainActivity.kt` (màn cài đặt Compose) |
-| `:plugins:swapplan` | `plugins/swapplan/` | Tiện ích Chặng đổi pin: `SwapPlanner.kt` (chia chặng, kiểm thông số), `RouteLine.kt` (giải mã tuyến, điểm theo km), `OsmJson.kt` (truy vấn, đọc kết quả Nominatim/Valhalla), `OsmClient.kt` (gọi máy chủ, ≤ 1 truy vấn/giây), `CurrentLocation.kt`, `Trip.kt` + `SwapSettings.kt` (chuyến gần nhất), `MainActivity.kt` (màn Compose) |
+| `:plugins:swapplan` | `plugins/swapplan/` | Tiện ích Chặng đổi pin: `SwapPlanner.kt` (chia chặng, kiểm thông số), `RouteLine.kt` (giải mã tuyến, điểm theo km), `OsmJson.kt` (truy vấn, đọc kết quả Nominatim/Valhalla), `OsmClient.kt` (gọi máy chủ, ≤ 1 truy vấn/giây), `CurrentLocation.kt`, `Trip.kt` + `SwapSettings.kt` (chuyến gần nhất), `MainActivity.kt` (trạng thái, việc của màn), `SwapScreen.kt` (giao diện Compose: nhập, lộ trình dọc) |
 
 Thêm tiện ích: tạo module `plugins/<tên>/` (tài nguyên đặt tiền tố riêng), thêm vào `settings.gradle.kts`, cài đặt
 `Plugin`, thêm một dòng vào `PluginRegistry`.

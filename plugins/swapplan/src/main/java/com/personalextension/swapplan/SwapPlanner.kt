@@ -13,6 +13,11 @@ data class SwapParams(val batteryPercent: Int, val fullRangeKm: Int, val swapAtP
  */
 data class SwapStop(val index: Int, val km: Double, val searchFromKm: Double)
 
+/** Một chặng của lộ trình, từ km [fromKm] tới km [toKm], pin ước từ [startPercent] xuống [endPercent]. */
+data class SwapLeg(val fromKm: Double, val toKm: Double, val startPercent: Int, val endPercent: Int) {
+    val lengthKm: Double get() = toKm - fromKm
+}
+
 /** Kết quả chia chặng: các lần đổi theo thứ tự trên tuyến và % pin ước còn khi tới nơi. */
 data class SwapPlan(val totalKm: Double, val stops: List<SwapStop>, val arrivePercent: Int)
 
@@ -66,6 +71,22 @@ object SwapPlanner {
             100 - (totalKm - lastKm) / range * 100
         }
         return SwapPlan(totalKm, stops, arrive.roundToInt())
+    }
+
+    /**
+     * Các chặng của lộ trình, chặng i kết thúc ở lần đổi i, chặng cuối kết thúc ở điểm đến, nên luôn có số lần đổi + 1
+     * chặng. Chặng đầu bắt đầu ở pin hiện tại, các chặng sau ở 100 % (vừa đổi); pin cuối chặng ước theo quãng đường
+     * (SWP-UC01/BR-4). Đổi ngay ở km 0 thì chặng đầu dài 0 km: màn hình bỏ qua chặng đó.
+     */
+    fun legs(totalKm: Double, params: SwapParams, stops: List<SwapStop>): List<SwapLeg> {
+        val range = params.fullRangeKm.toDouble()
+        val ends = stops.map { it.km } + totalKm
+        var fromKm = 0.0
+        return ends.mapIndexed { i, toKm ->
+            val start = if (i == 0) params.batteryPercent else 100
+            val end = (start - (toKm - fromKm) / range * 100).roundToInt()
+            SwapLeg(fromKm, toKm, start, end).also { fromKm = toKm }
+        }
     }
 
     /** Số km hiện cho người dùng: làm tròn xuống, để "đổi trước km X" không trễ hơn điểm tính được. */

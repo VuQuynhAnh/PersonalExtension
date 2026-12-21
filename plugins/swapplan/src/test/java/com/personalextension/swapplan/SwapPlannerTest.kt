@@ -68,6 +68,33 @@ class SwapPlannerTest {
         assertNull(SwapPlanner.batteryError(0))
     }
 
+    @Test
+    fun `SWP-UC01-SC2 lộ trình có ba chặng kèm pin đầu và cuối chặng`() {
+        // SC: SWP-UC01-SC2
+        val params = SwapParams(80, 70, 20)
+        val plan = SwapPlanner.plan(150.0, params)
+        val legs = SwapPlanner.legs(plan.totalKm, params, plan.stops)
+        assertEquals(listOf(42.0, 56.0, 52.0), legs.map { it.lengthKm })
+        assertEquals(listOf(80, 100, 100), legs.map { it.startPercent })
+        assertEquals(listOf(20, 20, 26), legs.map { it.endPercent })
+        // Pin cuối chặng cuối khớp pin ước còn khi tới nơi
+        assertEquals(plan.arrivePercent, legs.last().endPercent)
+    }
+
+    @Test
+    fun `không cần đổi thì một chặng, đổi ngay thì chặng đầu dài 0 km`() {
+        val short = SwapParams(90, 70, 20)
+        val one = SwapPlanner.legs(40.0, short, SwapPlanner.plan(40.0, short).stops)
+        assertEquals(1, one.size)
+        assertEquals(90, one[0].startPercent)
+        assertEquals(33, one[0].endPercent)
+
+        val low = SwapParams(15, 70, 20)
+        val legs = SwapPlanner.legs(100.0, low, SwapPlanner.plan(100.0, low).stops)
+        assertEquals(0.0, legs[0].lengthKm, 0.0)
+        assertEquals(100, legs[1].startPercent)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `lập chặng với thông số sai thì từ chối`() {
         SwapPlanner.plan(100.0, SwapParams(80, 5, 20))
