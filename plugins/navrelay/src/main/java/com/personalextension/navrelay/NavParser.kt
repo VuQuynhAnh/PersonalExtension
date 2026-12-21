@@ -12,32 +12,16 @@ data class NavStep(
     val meters: Int?,
 )
 
-/** Nội dung thông báo phát lại cho đồng hồ: tiêu đề ngắn để liếc là hiểu, dòng dưới là câu chỉ dẫn. */
+/** Nội dung thông báo phát lại cho đồng hồ: tiêu đề ngắn để liếc là hiểu, dòng dưới là câu chỉ dẫn đầy đủ. */
 data class RelayContent(val title: String, val text: String?)
 
-/** Kiểu mũi tên đầu tiêu đề (NAV-UC01/BR-3): phông chữ mỗi đồng hồ hiện được ký tự khác nhau, nên người dùng chọn. */
-enum class ArrowStyle(val label: String) { THIN("Mảnh ←"), BOLD("Đậm ⬅"), OFF("Tắt") }
-
-/** Ký tự ô đầy / ô rỗng của thanh tiến độ tới chỗ rẽ (NAV-UC01/BR-8). */
-enum class BarStyle(val full: String, val empty: String) {
-    SQUARE("■", "□"), DOT("●", "○"), BLOCK("▰", "▱"), OFF("", "");
-
-    val label: String get() = if (this == OFF) "Tắt" else full + full + empty
-}
-
 /**
- * Hướng rẽ đoán từ câu chỉ dẫn, kèm mũi tên chữ mảnh và đậm (đồng hồ không nhận được ảnh mũi tên của Maps). Hướng
- * không có mũi tên đậm riêng thì dùng chung ký tự mảnh.
+ * Hướng rẽ đoán từ câu chỉ dẫn, kèm hành động ngắn cho tiêu đề. Đồng hồ không vẽ được mũi tên hay bản đồ, nên chỉ dẫn
+ * gói trong vài chữ để vừa dòng chữ to của thông báo.
  */
-enum class Turn(private val thin: String, private val bold: String) {
-    LEFT("←", "⬅"), RIGHT("→", "➡"), SLIGHT_LEFT("↖", "⬉"), SLIGHT_RIGHT("↗", "⬈"), STRAIGHT("↑", "⬆"),
-    UTURN("↩", "↩"), ROUNDABOUT("↻", "↻"), ARRIVE("●", "●"), UNKNOWN("", "");
-
-    fun arrow(style: ArrowStyle): String = when (style) {
-        ArrowStyle.THIN -> thin
-        ArrowStyle.BOLD -> bold
-        ArrowStyle.OFF -> ""
-    }
+enum class Turn(val action: String) {
+    LEFT("rẽ trái"), RIGHT("rẽ phải"), SLIGHT_LEFT("chếch trái"), SLIGHT_RIGHT("chếch phải"), STRAIGHT("đi thẳng"),
+    UTURN("quay đầu"), ROUNDABOUT("vòng xuyến"), ARRIVE("tới nơi"), UNKNOWN(""),
 }
 
 /**
@@ -112,31 +96,20 @@ object NavParser {
         }
     }
 
-    /** Số ô của thanh tiến độ và quãng đường thanh biểu diễn: mỗi ô 200 m, còn 1 km trở lên thì thanh rỗng. */
-    const val BAR_CELLS = 5
-    const val BAR_SPAN_M = 1000
-
     /**
-     * Thanh tiến độ tới chỗ rẽ (NAV-UC01/BR-8): càng gần càng đầy, liếc là biết sắp tới. Với các mốc mặc định:
-     * 500 m ba ô, 200 m bốn ô, 50 m đầy. Không đọc được khoảng cách hay đã tắt thì không có thanh.
+     * Thông báo phát lại (NAV-UC01/BR-3): tiêu đề là khoảng cách và hành động ngắn ("200 m rẽ trái"), dòng dưới là câu
+     * đầy đủ của Maps để biết tên đường, lối ra vòng xuyến. Không đoán được hướng thì câu của Maps lên tiêu đề; dòng dưới
+     * chỉ có khi nó nói thêm điều tiêu đề chưa nói.
      */
-    fun progressBar(meters: Int?, style: BarStyle): String? {
-        if (meters == null || style == BarStyle.OFF) return null
-        val filled = ((BAR_SPAN_M - meters).toDouble() / (BAR_SPAN_M / BAR_CELLS)).roundToInt().coerceIn(0, BAR_CELLS)
-        return style.full.repeat(filled) + style.empty.repeat(BAR_CELLS - filled)
-    }
-
-    /**
-     * Thông báo phát lại (NAV-UC01/BR-3, BR-8): tiêu đề là mũi tên, khoảng cách và thanh tiến độ ("← 200 m ■■■■□") để
-     * liếc đồng hồ là biết, dòng dưới là câu chỉ dẫn. Kiểu mũi tên, kiểu thanh do người dùng chọn theo cái đồng hồ hiện được.
-     */
-    fun content(step: NavStep, arrows: ArrowStyle, bar: BarStyle): RelayContent {
-        val arrow = turn(step.instruction).arrow(arrows)
-        if (step.distanceText == null) {
-            // Không có khoảng cách: câu chỉ dẫn lên tiêu đề, giữ mũi tên phía trước
-            return RelayContent(listOf(arrow, step.instruction).filter { it.isNotEmpty() }.joinToString(" "), null)
+    fun content(step: NavStep): RelayContent {
+        val action = turn(step.instruction).action
+        val head = action.ifEmpty { step.instruction }
+        val title = if (step.distanceText == null) {
+            head.replaceFirstChar { it.uppercase() }
+        } else {
+            listOf(step.distanceText, head).filter { it.isNotEmpty() }.joinToString(" ")
         }
-        val head = listOfNotNull(arrow.ifEmpty { null }, step.distanceText, progressBar(step.meters, bar)).joinToString(" ")
-        return RelayContent(head, step.instruction.ifEmpty { null })
+        val text = step.instruction.takeIf { action.isNotEmpty() && !it.equals(action, ignoreCase = true) }
+        return RelayContent(title, text)
     }
 }

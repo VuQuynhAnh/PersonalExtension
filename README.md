@@ -218,8 +218,8 @@ thứ cần tìm → chọn **Google Lens**, **Gemini** hoặc **Chia sẻ…** 
 ## Chỉ đường lên đồng hồ
 
 Cách dùng: bắt đầu dẫn đường trong Google Maps như bình thường. App đọc thông báo dẫn đường của Maps (thông báo thường
-trực mà app đồng hồ bỏ qua) và phát lại thành thông báo thường: tiêu đề là mũi tên, khoảng cách và thanh tiến độ
-(**← 200 m ■■■■□**), dòng dưới là câu chỉ dẫn. Đồng hồ nhận được qua app đồng hồ như mọi thông báo khác. Trên đồng hồ chỉ có chữ, không có bản đồ: bản đồ cần
+trực mà app đồng hồ bỏ qua) và phát lại thành thông báo thường thật gọn: tiêu đề (dòng chữ to) là khoảng cách và
+hành động (**200 m rẽ trái**), dòng nhỏ bên dưới là câu đầy đủ của Maps (tên đường, lối ra vòng xuyến). Đồng hồ nhận được qua app đồng hồ như mọi thông báo khác. Trên đồng hồ chỉ có chữ, không có bản đồ: bản đồ cần
 app chạy trên đồng hồ, mà Huawei Band không có AppGallery để cài app.
 
 - **Cài lần đầu:** mở tiện ích → **Cho phép đọc thông báo** (app chỉ xét thông báo của Google Maps, bỏ qua app khác,
@@ -227,11 +227,10 @@ app chạy trên đồng hồ, mà Huawei Band không có AppGallery để cài 
   Cho phép thông báo. Trong Huawei Health → Thông báo → bật **Personal Extension**.
 - **Khi nào báo:** luôn báo khi có chỉ dẫn mới; báo thêm khi còn 1 km / 500 m / 200 m / 50 m (chọn được, mặc định
   500 m, 200 m, 50 m). Maps cập nhật mỗi giây nhưng chỉ những lúc này đồng hồ mới rung.
-- **Thanh tiến độ:** 5 ô, mỗi ô 200 m, càng gần chỗ rẽ càng đầy (500 m ba ô, 200 m bốn ô, 50 m đầy). Thanh đổi ở
-  mỗi lần báo, không chạy liên tục.
-- **Hiển thị trên đồng hồ:** chọn kiểu mũi tên (Mảnh ←, Đậm ⬅, Tắt) và kiểu thanh (■□, ●○, ▰▱, Tắt) mà đồng hồ hiện đúng.
-- **Thử cho đồng hồ:** bấm, về màn hình chính rồi khoá máy: ba chỉ dẫn mẫu, mỗi mẫu một kiểu mũi tên và thanh, dòng
-  dưới ghi tên kiểu. Chọn kiểu của mẫu hiện đúng. Không tới thì bật tiếng cho kênh **Chỉ dẫn rẽ**
+- **Hành động trên tiêu đề:** rẽ trái, rẽ phải, chếch trái, chếch phải, đi thẳng, quay đầu, vòng xuyến, tới nơi (đoán
+  từ câu của Maps, tiếng Việt hoặc tiếng Anh). Không đoán được thì tiêu đề là câu của Maps.
+- **Thử cho đồng hồ:** bấm, về màn hình chính rồi khoá máy: sau 8 giây đồng hồ nhận chỉ dẫn mẫu "200 m rẽ trái". Không
+  tới thì bật tiếng cho kênh **Chỉ dẫn rẽ**
   (kênh mặc định không kêu, không rung trên điện thoại vì Maps đã đọc chỉ dẫn).
 - **Chỉ dẫn gần nhất:** màn tiện ích hiện chữ Maps vừa gửi và chữ đã chuyển, để kiểm khi đồng hồ hiện sai.
 - **Lưu ý:** app đồng hồ thường chỉ chuyển khi điện thoại khoá màn hình. Tắt chuyển chỉ dẫn hay tắt tiện ích thì app
@@ -282,7 +281,7 @@ Mỗi tiện ích là một module, chỉ phụ thuộc `core`; không tiện í
 | `:plugins:gmail` | `plugins/gmail/` | Tiện ích Gmail Assistant (bảng dưới) |
 | `:plugins:lunarcalendar` | `plugins/lunarcalendar/` | Tiện ích Lịch âm: `LunarCalendar.kt` (thuật toán Hồ Ngọc Đức, múi giờ +7, can chi, tiết khí), `Holidays.kt`, `MonthGrid.kt` + `DayText.kt`, `MainActivity.kt` (View dựng trong code), `MonthWidgetProvider.kt` (lịch tháng, báo thức nửa đêm), `DayWidgetProvider.kt` (ô ngày 1x1), `AppTheme.kt` (sáng/tối) |
 | `:plugins:circlesearch` | `plugins/circlesearch/` | Tiện ích Khoanh tìm: `TriggerZoneService.kt` (vùng kích hoạt nổi), `ZoneGeometry.kt` (vị trí, cỡ, toạ độ của thanh), `EditZoneActivity.kt` (màn kéo thả), `ConsentActivity.kt` + `CaptureService.kt` (xin quyền, chụp một khung hình), `SelectActivity.kt` + `CropMath.kt` (khoanh, khung bao), `ShareTargets.kt` (gửi Lens/Gemini qua FileProvider), `CaptureTileService.kt` (ô Cài đặt nhanh), `MainActivity.kt` (màn cài đặt Compose) |
-| `:plugins:navrelay` | `plugins/navrelay/` | Tiện ích Chỉ đường lên đồng hồ: `NavListenerService.kt` (đọc thông báo Google Maps), `NavParser.kt` (tách khoảng cách, chỉ dẫn, mũi tên), `RelayRules.kt` (khi nào báo), `RelayNotify.kt` (thông báo cho đồng hồ), `MainActivity.kt` (màn cài đặt Compose) |
+| `:plugins:navrelay` | `plugins/navrelay/` | Tiện ích Chỉ đường lên đồng hồ: `NavListenerService.kt` (đọc thông báo Google Maps), `NavParser.kt` (tách khoảng cách, chỉ dẫn, hành động ngắn), `RelayRules.kt` (khi nào báo), `RelayNotify.kt` (thông báo cho đồng hồ), `MainActivity.kt` (màn cài đặt Compose) |
 
 Thêm tiện ích: tạo module `plugins/<tên>/` (tài nguyên đặt tiền tố riêng), thêm vào `settings.gradle.kts`, cài đặt
 `Plugin`, thêm một dòng vào `PluginRegistry`.

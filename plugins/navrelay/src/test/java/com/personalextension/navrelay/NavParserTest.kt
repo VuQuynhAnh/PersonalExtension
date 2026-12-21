@@ -56,51 +56,41 @@ class NavParserTest {
         assertEquals(Turn.UNKNOWN, NavParser.turn("Đường Láng"))
     }
 
-    @Test
-    fun muiTenDam_huongKhongCoKyTuDamDungKyTuManh() {
-        assertEquals("➡", Turn.RIGHT.arrow(ArrowStyle.BOLD))
-        assertEquals("↻", Turn.ROUNDABOUT.arrow(ArrowStyle.BOLD))
-        assertEquals("", Turn.LEFT.arrow(ArrowStyle.OFF))
-    }
-
     private val turnLeft = NavStep("Rẽ trái vào Đường Láng", "200 m", 200)
 
     // SC: NAV-UC01-SC1
     @Test
-    fun noiDungChoDongHo_muiTenKhoangCachVaThanhOTieuDe() {
-        assertEquals(RelayContent("← 200 m ■■■■□", "Rẽ trái vào Đường Láng"), NavParser.content(turnLeft, ArrowStyle.THIN, BarStyle.SQUARE))
+    fun noiDungChoDongHo_khoangCachVaHanhDongOTieuDe_cauDayDuODongDuoi() {
+        assertEquals(RelayContent("200 m rẽ trái", "Rẽ trái vào Đường Láng"), NavParser.content(turnLeft))
+    }
+
+    @Test
+    fun hanhDongNganTheoHuong() {
+        assertEquals("1,2 km đi thẳng", NavParser.content(NavStep("Đi thẳng", "1,2 km", 1200)).title)
+        assertEquals("0.3 mi rẽ phải", NavParser.content(NavStep("Turn right onto Main St", "0.3 mi", 483)).title)
+        assertEquals("50 m vòng xuyến", NavParser.content(NavStep("Tại vòng xuyến, đi theo lối ra thứ 2", "50 m", 50)).title)
     }
 
     // SC: NAV-UC01-SC5
     @Test
-    fun tatMuiTenVaThanh_tieuDeChiConKhoangCach() {
-        assertEquals(RelayContent("200 m", "Rẽ trái vào Đường Láng"), NavParser.content(turnLeft, ArrowStyle.OFF, BarStyle.OFF))
-    }
-
-    @Test
-    fun muiTenDamVaThanhCham() {
-        assertEquals(RelayContent("⬅ 200 m ●●●●○", "Rẽ trái vào Đường Láng"), NavParser.content(turnLeft, ArrowStyle.BOLD, BarStyle.DOT))
-    }
-
-    @Test
-    fun khongCoKhoangCach_chiDanLenTieuDe_khongCoThanh() {
-        assertEquals(RelayContent("● Đã đến điểm đến", null), NavParser.content(NavStep("Đã đến điểm đến", null, null), ArrowStyle.THIN, BarStyle.SQUARE))
+    fun chiDanChiCoHanhDong_khongLapLaiODongDuoi() {
+        assertEquals(RelayContent("50 m rẽ phải", null), NavParser.content(NavStep("Rẽ phải", "50 m", 50)))
     }
 
     // SC: NAV-UC01-SC8
     @Test
-    fun thanhTienDo_cangGanCangDay() {
-        assertEquals("□□□□□", NavParser.progressBar(1500, BarStyle.SQUARE))
-        assertEquals("□□□□□", NavParser.progressBar(1000, BarStyle.SQUARE))
-        assertEquals("■■■□□", NavParser.progressBar(500, BarStyle.SQUARE))
-        assertEquals("■■■■□", NavParser.progressBar(200, BarStyle.SQUARE))
-        assertEquals("■■■■■", NavParser.progressBar(50, BarStyle.SQUARE))
-        assertEquals("▰▰▰▰▰", NavParser.progressBar(0, BarStyle.BLOCK))
+    fun khongDoanDuocHuong_cauCuaMapsLenTieuDe() {
+        assertEquals(RelayContent("200 m Đường Láng", null), NavParser.content(NavStep("Đường Láng", "200 m", 200)))
     }
 
     @Test
-    fun thanhTienDo_tatHoacKhongCoKhoangCach() {
-        assertNull(NavParser.progressBar(200, BarStyle.OFF))
-        assertNull(NavParser.progressBar(null, BarStyle.SQUARE))
+    fun khongCoKhoangCach_hanhDongLenTieuDe() {
+        assertEquals(RelayContent("Tới nơi", "Đã đến điểm đến"), NavParser.content(NavStep("Đã đến điểm đến", null, null)))
+        assertEquals(RelayContent("Đường Láng", null), NavParser.content(NavStep("Đường Láng", null, null)))
+    }
+
+    @Test
+    fun chiCoKhoangCach_tieuDeLaKhoangCach() {
+        assertEquals(RelayContent("200 m", null), NavParser.content(NavStep("", "200 m", 200)))
     }
 }
