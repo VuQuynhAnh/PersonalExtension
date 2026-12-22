@@ -33,7 +33,7 @@ class OsmJsonTest {
     }
 
     @Test
-    fun `nhãn Photon ghép số nhà, đường, tổ dân phố, quận, thành phố; bỏ nơi ngoài Việt Nam`() {
+    fun `nhãn Photon ghép số nhà, đường, tổ dân phố, quận, thành phố, bỏ nơi ngoài Việt Nam`() {
         val body = """{"features":[
             {"properties":{"name":"Chợ Đồng Xuân","street":"Phố Cầu Đông","locality":"Tổ dân phố Đồng Xuân 1","district":"Hoàn Kiếm","city":"Hà Nội","countrycode":"VN"},
              "geometry":{"coordinates":[105.849671,21.0382556]}},
@@ -58,7 +58,7 @@ class OsmJsonTest {
     }
 
     @Test
-    fun `SWP-UC01-SC9 tự tìm khi ngừng gõ: đủ hai chữ, không tự nhận toạ độ đang gõ`() {
+    fun `SWP-UC01-SC9 tự tìm khi ngừng gõ khi đủ hai chữ, không tự nhận toạ độ đang gõ`() {
         // SC: SWP-UC01-SC9
         assertEquals("Phủ Lý", OsmJson.autoSearchText("  Phủ Lý "))
         assertEquals("18 Phố Huế", OsmJson.autoSearchText("18 Phố Huế"))
