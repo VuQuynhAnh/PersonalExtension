@@ -1,4 +1,4 @@
-package com.personalextension.navrelay
+package com.personalextension.swapplan.nav
 
 import android.Manifest
 import android.content.ComponentName
@@ -6,26 +6,21 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,84 +28,76 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.personalextension.core.ui.AppTheme
 import com.personalextension.core.ui.SectionCard
 import com.personalextension.core.ui.StatusDot
-import com.personalextension.core.ui.TabPage
 
-/** Màn tiện ích Chỉ đường lên đồng hồ: quyền, bật/tắt, mốc báo, mũi tên, cảnh báo tốc độ, thử cho đồng hồ (NAV-UC01). */
-class MainActivity : ComponentActivity() {
+/**
+ * Tab Chỉ đường lên đồng hồ trong màn Chặng đổi pin (NAV-UC01): quyền, bật/tắt, mốc báo, cảnh báo tốc độ, thử cho đồng
+ * hồ. Tạo cùng lúc với activity (trường của activity) vì Android chỉ cho đăng ký xin quyền trước khi màn hiện.
+ */
+internal class NavTab(private val activity: ComponentActivity) {
 
     /** Tăng mỗi lần quay lại màn để đọc lại quyền và chỉ dẫn gần nhất (người dùng vừa cấp quyền ở Cài đặt) */
-    internal val tick = mutableIntStateOf(0)
+    val tick = mutableIntStateOf(0)
 
-    private val askNotify = registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick.intValue++ }
+    private val askNotify = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick.intValue++ }
 
     /** Bước 2 của quyền vị trí: Android 11+ mở trang cài đặt để chọn "Luôn cho phép" (NAV-UC01/BR-9). */
-    private val askBackgroundLocation = registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick.intValue++ }
+    private val askBackgroundLocation = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick.intValue++ }
 
     /** Bước 1: vị trí chính xác lúc đang dùng app; Android không cho xin "Luôn cho phép" cùng lúc. */
-    private val askLocation = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+    private val askLocation = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         tick.intValue++
-        if (SpeedWatch.hasLocation(this) && !SpeedWatch.hasBackgroundLocation(this)) requestBackgroundLocation()
+        if (SpeedWatch.hasLocation(activity) && !SpeedWatch.hasBackgroundLocation(activity)) requestBackgroundLocation()
     }
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContent {
-            AppTheme {
-                Surface(Modifier.safeDrawingPadding(), color = MaterialTheme.colorScheme.background) { NavScreen(this) }
-            }
-        }
-    }
-
-    override fun onResume() {
-        super.onResume()
+    /** Gọi từ `onResume` của activity. */
+    fun onResume() {
         // Vừa cho phép đọc thông báo mà chuyển chỉ dẫn đang bật: nối ngay, không chờ hệ thống
-        if (NavSettings(this).relayOn && !NavListenerService.connected) NavListenerService.rebind(this)
+        if (NavSettings(activity).relayOn && !NavListenerService.connected) NavListenerService.rebind(activity)
         tick.intValue++
     }
 
-    internal fun canNotify() = RelayNotify.canPost(this)
+    fun canNotify() = RelayNotify.canPost(activity)
 
-    internal fun mapsInstalled(): Boolean = try {
-        packageManager.getPackageInfo(NavParser.MAPS_PACKAGE, 0)
+    fun mapsInstalled(): Boolean = try {
+        activity.packageManager.getPackageInfo(NavParser.MAPS_PACKAGE, 0)
         true
     } catch (_: PackageManager.NameNotFoundException) {
         false
     }
 
     /** NAV-UC01/BR-1: bật mà chưa có quyền đọc thông báo thì dẫn tới trang cấp quyền */
-    internal fun setRelayOn(on: Boolean) {
-        NavSettings(this).relayOn = on
+    fun setRelayOn(on: Boolean) {
+        NavSettings(activity).relayOn = on
         if (on) {
-            if (NavListenerService.hasAccess(this)) NavListenerService.rebind(this) else openListenerSettings()
+            if (NavListenerService.hasAccess(activity)) NavListenerService.rebind(activity) else openListenerSettings()
         } else {
-            NavListenerService.unbind(this)
+            NavListenerService.unbind(activity)
         }
         tick.intValue++
     }
 
-    internal fun toggleMark(mark: Int, on: Boolean) {
-        val s = NavSettings(this)
+    fun toggleMark(mark: Int, on: Boolean) {
+        val s = NavSettings(activity)
         s.marks = if (on) s.marks + mark else s.marks - mark
         tick.intValue++
     }
 
     /** NAV-UC01/BR-9: chọn ngưỡng mà chưa có quyền vị trí thì xin luôn */
-    internal fun setSpeedLimit(limit: Int) {
-        NavSettings(this).speedLimit = limit
-        if (limit == SpeedRules.OFF) SpeedWatch.stop(this) else requestLocation()
+    fun setSpeedLimit(limit: Int) {
+        NavSettings(activity).speedLimit = limit
+        if (limit == SpeedRules.OFF) SpeedWatch.stop(activity) else requestLocation()
         tick.intValue++
     }
 
-    internal fun requestLocation() {
+    fun requestLocation() {
         when {
-            !SpeedWatch.hasLocation(this) ->
+            !SpeedWatch.hasLocation(activity) ->
                 askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-            !SpeedWatch.hasBackgroundLocation(this) -> requestBackgroundLocation()
+            !SpeedWatch.hasBackgroundLocation(activity) -> requestBackgroundLocation()
         }
     }
 
@@ -119,21 +106,21 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Thử cảnh báo tốc độ: như Thử cho đồng hồ, chờ người dùng khoá máy rồi phát một cảnh báo mẫu. */
-    internal fun sendSpeedTest() {
+    fun sendSpeedTest() {
         if (!canNotify()) {
             requestNotify()
             return
         }
-        val app = applicationContext
-        val limit = NavSettings(this).speedLimit.takeIf { it != SpeedRules.OFF } ?: SpeedRules.LIMIT_OPTIONS[2]
+        val app = activity.applicationContext
+        val limit = NavSettings(activity).speedLimit.takeIf { it != SpeedRules.OFF } ?: SpeedRules.LIMIT_OPTIONS[2]
         val handler = Handler(Looper.getMainLooper())
         handler.postDelayed({ RelayNotify.postSpeed(app, SpeedRules.content(limit + 5, limit)) }, TEST_FIRST_MS)
-        Toast.makeText(this, "Về màn hình chính rồi khoá máy. Cảnh báo mẫu tới đồng hồ sau ${TEST_FIRST_MS / 1000} giây", Toast.LENGTH_LONG).show()
+        Toast.makeText(activity, "Về màn hình chính rồi khoá máy. Cảnh báo mẫu tới đồng hồ sau ${TEST_FIRST_MS / 1000} giây", Toast.LENGTH_LONG).show()
     }
 
     /** Android 11+ mở thẳng trang của dịch vụ này; máy cũ hơn mở danh sách app được đọc thông báo */
-    internal fun openListenerSettings() {
-        val component = ComponentName(this, NavListenerService::class.java).flattenToString()
+    fun openListenerSettings() {
+        val component = ComponentName(activity, NavListenerService::class.java).flattenToString()
         val intents = buildList {
             if (Build.VERSION.SDK_INT >= 30) {
                 add(Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, component))
@@ -142,27 +129,27 @@ class MainActivity : ComponentActivity() {
         }
         for (intent in intents) {
             try {
-                startActivity(intent)
+                activity.startActivity(intent)
                 return
             } catch (_: Exception) {
             }
         }
-        Toast.makeText(this, "Máy không mở được trang quyền đọc thông báo", Toast.LENGTH_LONG).show()
+        Toast.makeText(activity, "Máy không mở được trang quyền đọc thông báo", Toast.LENGTH_LONG).show()
     }
 
-    internal fun openAppSettings() {
-        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    fun openAppSettings() {
+        activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}")))
     }
 
-    internal fun openChannelSettings() {
+    fun openChannelSettings() {
         try {
-            startActivity(RelayNotify.channelSettingsIntent(this))
+            activity.startActivity(RelayNotify.channelSettingsIntent(activity))
         } catch (_: Exception) {
             openAppSettings()
         }
     }
 
-    internal fun requestNotify() {
+    fun requestNotify() {
         if (Build.VERSION.SDK_INT >= 33) askNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
@@ -170,17 +157,17 @@ class MainActivity : ComponentActivity() {
      * Thử cho đồng hồ (NAV-UC01/BR-5): chờ người dùng về màn hình chính và khoá máy (app đồng hồ thường chỉ chuyển khi
      * điện thoại khoá) rồi phát một chỉ dẫn mẫu, sau đó gỡ. Hẹn giờ nằm trong tiến trình app: vuốt app khỏi đa nhiệm là mất.
      */
-    internal fun sendWatchTest() {
+    fun sendWatchTest() {
         if (!canNotify()) {
             requestNotify()
             return
         }
-        val app = applicationContext
+        val app = activity.applicationContext
         val handler = Handler(Looper.getMainLooper())
         val content = NavParser.content(NavStep("Rẽ trái vào Đường Láng", "200 m", 200))
         handler.postDelayed({ RelayNotify.post(app, content) }, TEST_FIRST_MS)
         handler.postDelayed({ RelayNotify.clear(app) }, TEST_FIRST_MS + TEST_SHOW_MS)
-        Toast.makeText(this, "Về màn hình chính rồi khoá máy. Chỉ dẫn mẫu tới đồng hồ sau ${TEST_FIRST_MS / 1000} giây", Toast.LENGTH_LONG).show()
+        Toast.makeText(activity, "Về màn hình chính rồi khoá máy. Chỉ dẫn mẫu tới đồng hồ sau ${TEST_FIRST_MS / 1000} giây", Toast.LENGTH_LONG).show()
     }
 
     private companion object {
@@ -189,31 +176,33 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+/** Nội dung tab Chỉ đường; khung cuộn và tiêu đề do màn Chặng đổi pin dựng. */
 @Composable
-private fun NavScreen(a: MainActivity) {
+internal fun NavContent(a: NavTab) {
     // Đọc tick để vẽ lại khi quay về màn; mọi giá trị từ hệ thống tính ở đây, trước các khối nội dung
     a.tick.intValue
-    val settings = NavSettings(a)
+    val context = LocalContext.current
+    val settings = NavSettings(context)
     val relayOn = settings.relayOn
-    val access = NavListenerService.hasAccess(a)
+    val access = NavListenerService.hasAccess(context)
     val connected = NavListenerService.connected
     val notify = a.canNotify()
     val maps = a.mapsInstalled()
     val marks = settings.marks
     val lastRaw = NavListenerService.lastRaw
     val speedLimit = settings.speedLimit
-    val location = SpeedWatch.hasLocation(a)
-    val backgroundLocation = SpeedWatch.hasBackgroundLocation(a)
-    val gps = SpeedWatch.gpsOn(a)
+    val location = SpeedWatch.hasLocation(context)
+    val backgroundLocation = SpeedWatch.hasBackgroundLocation(context)
+    val gps = SpeedWatch.gpsOn(context)
     val speedRunning = SpeedWatch.running
     val lastKmh = SpeedWatch.lastKmh
     val lastSent = NavListenerService.lastSent
     val ok = Color(0xFF2E7D32)
     val off = MaterialTheme.colorScheme.outline
 
-    TabPage("Chỉ đường lên đồng hồ") {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            "Bắt đầu dẫn đường trong Google Maps như bình thường. Mỗi chỉ dẫn rẽ được gửi thành một thông báo ngắn (vd \"200 m rẽ trái\", dòng dưới \"Rẽ trái vào Đường Láng\"), app đồng hồ chuyển sang đồng hồ và đồng hồ rung khi sắp tới chỗ rẽ.",
+            "Bấm Dẫn đường ở tab Lập chặng, hoặc bắt đầu dẫn đường trong Google Maps như bình thường. Mỗi chỉ dẫn rẽ được gửi thành một thông báo ngắn (vd \"200 m rẽ trái\", dòng dưới \"Rẽ trái vào Đường Láng\"), app đồng hồ chuyển sang đồng hồ và đồng hồ rung khi sắp tới chỗ rẽ.",
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 

@@ -1,4 +1,4 @@
-package com.personalextension.navrelay
+package com.personalextension.swapplan.nav
 
 import android.Manifest
 import android.app.Notification
@@ -10,12 +10,15 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import com.personalextension.swapplan.R
 
 /**
  * Thông báo chỉ dẫn rẽ phát lại cho đồng hồ (NAV-UC01/BR-3). App đồng hồ (Huawei Health…) thường bỏ qua thông báo
  * thường trực của Google Maps, nhưng chuyển thông báo thường của app đã bật trong danh sách của nó.
  */
 object RelayNotify {
+    // Id kênh và thẻ giữ tên cũ từ khi Chỉ đường còn là tiện ích riêng: kênh gắn với gói app, giữ id thì cài đặt kênh
+    // người dùng đã chỉnh (bật tiếng, rung) không mất sau khi gộp vào Chặng đổi pin
     const val CHANNEL = "navrelay_steps"
     private const val TAG = "navrelay"
     private const val TIMEOUT_MS = 15 * 60 * 1000L
@@ -58,7 +61,7 @@ object RelayNotify {
         val previous = currentId
         val id = ((System.currentTimeMillis() % Int.MAX_VALUE).toInt()).let { if (it == 0 || it == previous) it + 1 else it }
         val n = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(R.drawable.navrelay_ic_notify)
+            .setSmallIcon(R.drawable.swapplan_nav_ic_notify)
             .setContentTitle(content.title)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
@@ -82,7 +85,7 @@ object RelayNotify {
         val previous = speedId
         val id = ((System.currentTimeMillis() % Int.MAX_VALUE).toInt()).let { if (it == 0 || it == previous) it + 1 else it }
         val n = Notification.Builder(context, SPEED_CHANNEL)
-            .setSmallIcon(R.drawable.navrelay_ic_notify)
+            .setSmallIcon(R.drawable.swapplan_nav_ic_notify)
             .setContentTitle(content.title)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setAutoCancel(true)

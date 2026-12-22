@@ -9,18 +9,63 @@ import org.junit.Test
 class OsmJsonTest {
 
     @Test
-    fun `SWP-UC01-SC4 tìm nơi theo tên, bỏ mã bưu chính và tên nước`() {
-        // SC: SWP-UC01-SC4 (rút gọn từ kết quả thật của Nominatim)
-        val body = """[
-            {"lat":"20.5445676","lon":"105.9339242","display_name":"Thành phố Phủ Lý, Phường Phủ Lý, Tỉnh Ninh Bình, Việt Nam"},
-            {"lat":"21.0382556","lon":"105.8496710","display_name":"Chợ Đồng Xuân, Phố Cầu Đông, Phường Hoàn Kiếm, Hà Nội, 11024, Việt Nam"},
-            {"lat":"x","lon":"105.8","display_name":"Hỏng"}
-        ]"""
-        val places = OsmJson.parseSearch(body)
-        assertEquals(2, places.size)
-        assertEquals("Thành phố Phủ Lý, Phường Phủ Lý, Tỉnh Ninh Bình", places[0].label)
-        assertEquals(LatLng(20.5445676, 105.9339242), places[0].point)
-        assertEquals("Chợ Đồng Xuân, Phố Cầu Đông, Phường Hoàn Kiếm, Hà Nội", places[1].label)
+    fun `SWP-UC01-SC4 tìm nơi theo tên, thành phố đứng trước đường cùng tên`() {
+        // SC: SWP-UC01-SC4 (rút gọn từ kết quả thật của Photon, 2026-12-22)
+        val placeBody = """{"type":"FeatureCollection","features":[
+            {"type":"Feature","properties":{"name":"Phủ Lý","countrycode":"VN","state":"Tỉnh Ninh Bình","type":"city"},
+             "geometry":{"type":"Point","coordinates":[105.9139,20.5411]}},
+            {"type":"Feature","properties":{"name":"Phủ Lý","countrycode":"VN","city":"Phủ Lý","state":"Tỉnh Ninh Bình","type":"district"},
+             "geometry":{"type":"Point","coordinates":[105.92,20.54]}}
+        ]}"""
+        val otherBody = """{"type":"FeatureCollection","features":[
+            {"type":"Feature","properties":{"name":"Cầu Phủ Lý","countrycode":"VN","district":"Hà Nam","state":"Tỉnh Ninh Bình"},
+             "geometry":{"type":"Point","coordinates":[105.916028,20.5491399]}},
+            {"type":"Feature","properties":{"name":"Phủ Lý","countrycode":"VN","state":"Tỉnh Ninh Bình"},
+             "geometry":{"type":"Point","coordinates":[105.9139,20.5411]}}
+        ]}"""
+        val places = OsmJson.mergePlaces(OsmJson.parsePhoton(placeBody), OsmJson.parsePhoton(otherBody))
+        assertEquals(
+            listOf("Phủ Lý, Tỉnh Ninh Bình", "Cầu Phủ Lý, Hà Nam, Tỉnh Ninh Bình"),
+            places.map { it.label },
+        )
+        // GeoJSON ghi kinh độ trước
+        assertEquals(LatLng(20.5411, 105.9139), places[0].point)
+    }
+
+    @Test
+    fun `nhãn Photon ghép số nhà, đường, tổ dân phố, quận, thành phố; bỏ nơi ngoài Việt Nam`() {
+        val body = """{"features":[
+            {"properties":{"name":"Chợ Đồng Xuân","street":"Phố Cầu Đông","locality":"Tổ dân phố Đồng Xuân 1","district":"Hoàn Kiếm","city":"Hà Nội","countrycode":"VN"},
+             "geometry":{"coordinates":[105.849671,21.0382556]}},
+            {"properties":{"housenumber":"18","street":"Phố Huế","city":"Hà Nội","countrycode":"VN"},
+             "geometry":{"coordinates":[105.85,21.01]}},
+            {"properties":{"name":"จังหวัดหนองบัวลำภู","countrycode":"TH"},"geometry":{"coordinates":[102.3,17.2]}},
+            {"properties":{"name":"Hỏng","countrycode":"VN"},"geometry":{"coordinates":[105.8]}}
+        ]}"""
+        val places = OsmJson.parsePhoton(body)
+        assertEquals(
+            listOf("Chợ Đồng Xuân, Phố Cầu Đông, Tổ dân phố Đồng Xuân 1, Hoàn Kiếm, Hà Nội", "18 Phố Huế, Hà Nội"),
+            places.map { it.label },
+        )
+        assertTrue(OsmJson.parsePhoton("""{"message":"bad request"}""").isEmpty())
+    }
+
+    @Test
+    fun `gộp kết quả tìm tối đa 5 nơi`() {
+        val many = (1..8).map { Place("Nơi $it", LatLng(21.0, 105.0 + it / 100.0)) }
+        assertEquals(5, OsmJson.mergePlaces(many.take(3), many.drop(2)).size)
+        assertEquals("Nơi 4", OsmJson.mergePlaces(many.take(3), many.drop(2))[3].label)
+    }
+
+    @Test
+    fun `SWP-UC01-SC9 tự tìm khi ngừng gõ: đủ hai chữ, không tự nhận toạ độ đang gõ`() {
+        // SC: SWP-UC01-SC9
+        assertEquals("Phủ Lý", OsmJson.autoSearchText("  Phủ Lý "))
+        assertEquals("18 Phố Huế", OsmJson.autoSearchText("18 Phố Huế"))
+        assertNull(OsmJson.autoSearchText("P"))
+        assertNull(OsmJson.autoSearchText("   "))
+        assertNull(OsmJson.autoSearchText("21.02, 105.8"))
+        assertNull(OsmJson.autoSearchText("21."))
     }
 
     @Test

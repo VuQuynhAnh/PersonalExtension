@@ -1,10 +1,11 @@
-package com.personalextension.navrelay
+package com.personalextension.swapplan.nav
 
 import android.content.Context
+import com.personalextension.swapplan.SwapPlanPlugin
 
-/** Cài đặt của tiện ích Chỉ đường lên đồng hồ, SharedPreferences theo id tiện ích (R-PREF-01). */
+/** Cài đặt phần Chỉ đường lên đồng hồ, chung kho của tiện ích Chặng đổi pin (R-PREF-01), khoá có tiền tố `nav_`. */
 class NavSettings(context: Context) {
-    private val sp = context.applicationContext.getSharedPreferences(NavRelayPlugin.ID, Context.MODE_PRIVATE)
+    private val sp = context.applicationContext.getSharedPreferences(SwapPlanPlugin.ID, Context.MODE_PRIVATE)
 
     /** Người dùng bật chuyển chỉ dẫn (NAV-UC01/BR-1); tắt thì app thôi đọc thông báo. Mặc định bật. */
     var relayOn: Boolean
@@ -25,8 +26,8 @@ class NavSettings(context: Context) {
         set(value) = sp.edit().putInt(KEY_SPEED_LIMIT, value).apply()
 
     private companion object {
-        const val KEY_ON = "relay_on"
-        const val KEY_MARKS = "marks"
-        const val KEY_SPEED_LIMIT = "speed_limit"
+        const val KEY_ON = "nav_relay_on"
+        const val KEY_MARKS = "nav_marks"
+        const val KEY_SPEED_LIMIT = "nav_speed_limit"
     }
 }

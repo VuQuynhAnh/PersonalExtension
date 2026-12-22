@@ -20,6 +20,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import com.personalextension.core.ui.AppTheme
+import com.personalextension.swapplan.nav.NavListenerService
+import com.personalextension.swapplan.nav.NavParser
+import com.personalextension.swapplan.nav.NavSettings
+import com.personalextension.swapplan.nav.NavTab
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -27,13 +34,18 @@ import java.util.Locale
 internal enum class Endpoint { FROM, TO }
 
 /**
- * Màn tiện ích Chặng đổi pin (SWP-UC01): nhập chuyến, lập chặng, xem chuyến gần nhất. Trạng thái màn nằm trong
- * activity; xoay màn hình không dựng lại activity (manifest) nên chữ đang gõ và việc đang tìm không mất.
+ * Màn tiện ích Chặng đổi pin, hai tab: Lập chặng (SWP-UC01: nhập chuyến, lập chặng, xem chuyến gần nhất, dẫn đường)
+ * và Chỉ đường lên đồng hồ (NAV-UC01). Trạng thái màn nằm trong activity; xoay màn hình không dựng lại activity
+ * (manifest) nên chữ đang gõ và việc đang tìm không mất.
  */
 class MainActivity : ComponentActivity() {
 
     private lateinit var settings: SwapSettings
     private lateinit var client: OsmClient
+
+    /** Tab Chỉ đường; tạo cùng activity vì nó đăng ký xin quyền. */
+    internal val nav = NavTab(this)
+    internal var tab by mutableIntStateOf(TAB_PLAN)
 
     internal var from by mutableStateOf<Place?>(null)
     internal var to by mutableStateOf<Place?>(null)
@@ -51,7 +63,13 @@ class MainActivity : ComponentActivity() {
     /** Tăng mỗi lần lập chặng xong, để màn hình cuộn tới lộ trình. */
     internal var planCount by mutableIntStateOf(0)
 
-    /** Việc đang chạy (câu hiện cho người dùng); khác `null` thì các nút tìm bị khoá (SWP-UC01/BR-7). */
+    /** Ô đang tự tìm nơi (vòng xoay nhỏ trong ô, không khoá cả màn). */
+    internal var searching by mutableStateOf<Set<Endpoint>>(emptySet())
+
+    /** Lượt tìm đang hẹn hoặc đang chạy của từng ô; gõ tiếp thì huỷ lượt cũ để kết quả cũ không đè kết quả mới. */
+    private val searchJobs = mutableMapOf<Endpoint, Job>()
+
+    /** Lập chặng hay lấy vị trí đang chạy (câu hiện cho người dùng); khác `null` thì ô nhập và các nút bị khoá (SWP-UC01/BR-7). */
     internal var busy by mutableStateOf<String?>(null)
     internal var message by mutableStateOf<String?>(null)
     internal var trip by mutableStateOf<Trip?>(null)
@@ -85,12 +103,33 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        nav.onResume()
+    }
+
     internal fun place(e: Endpoint) = if (e == Endpoint.FROM) from else to
     internal fun query(e: Endpoint) = if (e == Endpoint.FROM) fromQuery else toQuery
     internal fun results(e: Endpoint) = if (e == Endpoint.FROM) fromResults else toResults
 
+    /** SWP-UC01/BR-1: ghi chữ đang gõ và hẹn tự tìm khi người dùng ngừng gõ [AUTO_SEARCH_DELAY_MS] (SC9). */
     internal fun setQuery(e: Endpoint, text: String) {
         if (e == Endpoint.FROM) fromQuery = text else toQuery = text
+        cancelSearch(e)
+        val auto = OsmJson.autoSearchText(text)
+        if (auto == null) {
+            setResults(e, emptyList())
+            return
+        }
+        searchJobs[e] = lifecycleScope.launch {
+            delay(AUTO_SEARCH_DELAY_MS)
+            runSearch(e, auto)
+        }
+    }
+
+    private fun cancelSearch(e: Endpoint) {
+        searchJobs.remove(e)?.cancel()
+        searching = searching - e
     }
 
     private fun setResults(e: Endpoint, list: List<Place>) {
@@ -103,6 +142,7 @@ class MainActivity : ComponentActivity() {
 
     /** Chọn một nơi: bỏ chữ đang gõ và danh sách kết quả của ô đó. */
     internal fun pick(e: Endpoint, p: Place) {
+        cancelSearch(e)
         setPlace(e, p)
         setQuery(e, "")
         setResults(e, emptyList())
@@ -113,6 +153,9 @@ class MainActivity : ComponentActivity() {
 
     /** SWP-UC01/BR-1: nút ⇅ đảo điểm đi và điểm đến (cả chữ đang gõ, kết quả tìm), cho chuyến về (SC8). */
     internal fun swapEndpoints() {
+        // Lượt tìm đang chạy thuộc về ô cũ: huỷ để kết quả không rơi vào ô đã đảo
+        cancelSearch(Endpoint.FROM)
+        cancelSearch(Endpoint.TO)
         val p = from
         from = to
         to = p
@@ -124,25 +167,33 @@ class MainActivity : ComponentActivity() {
         toResults = r
     }
 
-    /** SWP-UC01/BR-1: ô là toạ độ thì nhận luôn, không thì tìm theo tên trong Việt Nam (SC4). */
+    /** SWP-UC01/BR-1: bấm Tìm: ô là toạ độ thì nhận luôn, không thì tìm ngay theo tên trong Việt Nam (SC4). */
     internal fun search(e: Endpoint) {
         val text = query(e).trim()
         if (text.isEmpty() || busy != null) return
+        cancelSearch(e)
         OsmJson.parseCoordinate(text)?.let {
             pick(e, Place(OsmJson.coordinateLabel(it), it))
             return
         }
+        searchJobs[e] = lifecycleScope.launch { runSearch(e, text) }
+    }
+
+    private suspend fun runSearch(e: Endpoint, text: String) {
+        val me = currentCoroutineContext()[Job]
         message = null
-        busy = "Đang tìm \"$text\"…"
-        lifecycleScope.launch {
-            try {
-                val found = client.search(text)
-                setResults(e, found)
-                if (found.isEmpty()) message = "Không tìm thấy \"$text\" ở Việt Nam. Thử tên phường, xã hay thành phố."
-            } catch (ex: OsmException) {
-                message = errorText(ex)
-            } finally {
-                busy = null
+        searching = searching + e
+        try {
+            val found = client.search(text)
+            setResults(e, found)
+            if (found.isEmpty()) message = "Không tìm thấy \"$text\" ở Việt Nam. Thử tên phường, xã hay thành phố."
+        } catch (ex: OsmException) {
+            message = errorText(ex)
+        } finally {
+            // Lượt đã bị huỷ có thể kết thúc sau khi lượt mới bắt đầu: chỉ lượt hiện hành được tắt vòng xoay
+            if (searchJobs[e] === me) {
+                searchJobs.remove(e)
+                searching = searching - e
             }
         }
     }
@@ -250,6 +301,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * SWP-UC01/BR-5: dẫn đường tới một điểm bằng Google Maps, kiểu xe hai bánh. Chỉ dẫn rẽ lên đồng hồ nhờ phần Chỉ
+     * đường (NAV-UC01); phần đó chưa sẵn sàng thì nhắc mở tab Chỉ đường.
+     */
+    internal fun navigate(point: LatLng) {
+        val coords = String.format(Locale.US, "%.6f,%.6f", point.lat, point.lon)
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("google.navigation:q=$coords&mode=l")).setPackage(NavParser.MAPS_PACKAGE)
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "Máy chưa cài Google Maps", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!NavSettings(this).relayOn || !NavListenerService.hasAccess(this)) {
+            Toast.makeText(this, "Chỉ dẫn chưa lên đồng hồ: bật ở tab Chỉ đường", Toast.LENGTH_LONG).show()
+        }
+    }
+
     /** SWP-UC01/BR-5: mở VinFast E-Scooter để xem tủ còn pin (SC7: chưa cài thì báo). */
     internal fun openEScooter() {
         val intent = packageManager.getLaunchIntentForPackage(ESCOOTER_PACKAGE)
@@ -283,6 +352,12 @@ class MainActivity : ComponentActivity() {
     internal companion object {
         const val FIELD_RANGE = 1
         const val FIELD_SWAP_AT = 2
+
+        const val TAB_PLAN = 0
+        const val TAB_NAV = 1
+
+        /** Ngừng gõ chừng này thì tự tìm (SWP-UC01/BR-1). */
+        const val AUTO_SEARCH_DELAY_MS = 1_000L
 
         /** Gói Android của app VinFast E-Scooter (theo Google Play). */
         const val ESCOOTER_PACKAGE = "vn.vinfast.ecosystem"

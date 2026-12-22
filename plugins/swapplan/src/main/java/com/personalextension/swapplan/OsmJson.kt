@@ -15,8 +15,8 @@ sealed class RouteResponse {
 }
 
 /**
- * Dựng truy vấn và đọc kết quả của Nominatim (tìm nơi, tra tên nơi) và Valhalla (tìm đường) (SWP-UC01/BR-1, BR-3,
- * BR-5). Không đụng Android để JUnit chạy được.
+ * Dựng truy vấn và đọc kết quả của Photon (tìm nơi), Nominatim (tra tên nơi) và Valhalla (tìm đường) (SWP-UC01/BR-1,
+ * BR-3, BR-5). Không đụng Android để JUnit chạy được.
  */
 object OsmJson {
     /** Mã lỗi Valhalla khi quãng đường vượt giới hạn của máy chủ. */
@@ -26,6 +26,11 @@ object OsmJson {
     private val COORDINATE = Regex("""^\s*(-?\d{1,3}\.\d+)\s*[,;\s]\s*(-?\d{1,3}\.\d+)\s*$""")
     private val POSTCODE = Regex("""^\d{4,6}$""")
     private const val COUNTRY = "Việt Nam"
+
+    /** Chữ chỉ gồm số và dấu của toạ độ: có thể là toạ độ đang gõ dở. */
+    private val NUMERIC = Regex("""^[-\d.,;\s]+$""")
+    private const val AUTO_SEARCH_MIN_CHARS = 2
+    private const val SEARCH_LIMIT = 5
 
     /** Ô nhập là toạ độ "vĩ độ, kinh độ" (dấu chấm thập phân) thì trả toạ độ, không thì `null` (SWP-UC01/BR-1). */
     fun parseCoordinate(text: String): LatLng? {
@@ -39,19 +44,47 @@ object OsmJson {
     /** Nhãn của một nơi chọn bằng toạ độ hay vị trí hiện tại: 5 chữ số thập phân (khoảng 1 m). */
     fun coordinateLabel(point: LatLng): String = "%.5f, %.5f".format(java.util.Locale.US, point.lat, point.lon)
 
-    /** Kết quả tìm nơi của Nominatim (định dạng jsonv2): mảng nơi có `lat`, `lon` dạng chuỗi và `display_name`. */
-    fun parseSearch(body: String): List<Place> {
-        val array = JSONArray(body)
+    /**
+     * Chữ đang gõ có nên tự tìm khi người dùng ngừng gõ không (SWP-UC01/BR-1): trả chữ đã cắt khoảng trắng, hoặc `null`
+     * khi quá ngắn hay trông như toạ độ (toạ độ chỉ nhận khi bấm Tìm, để không nhận nhầm toạ độ đang gõ dở).
+     */
+    fun autoSearchText(text: String): String? {
+        val t = text.trim()
+        if (t.length < AUTO_SEARCH_MIN_CHARS || NUMERIC.matches(t)) return null
+        return t
+    }
+
+    /**
+     * Kết quả tìm nơi của Photon (GeoJSON): chỉ giữ nơi ở Việt Nam (khung tìm hình chữ nhật lấn sang nước bên cạnh).
+     * Nhãn ghép tên, đường, phường/xã, quận/huyện, thành phố, tỉnh, bỏ phần lặp (SWP-UC01/BR-1).
+     */
+    fun parsePhoton(body: String): List<Place> {
+        val features = JSONObject(body).optJSONArray("features") ?: return emptyList()
         val places = mutableListOf<Place>()
-        for (i in 0 until array.length()) {
-            val o = array.optJSONObject(i) ?: continue
-            val lat = o.optString("lat").toDoubleOrNull() ?: continue
-            val lon = o.optString("lon").toDoubleOrNull() ?: continue
-            val label = shortName(o.optString("display_name"))
+        for (i in 0 until features.length()) {
+            val f = features.optJSONObject(i) ?: continue
+            val p = f.optJSONObject("properties") ?: continue
+            if (!p.optString("countrycode").equals("VN", ignoreCase = true)) continue
+            val c = f.optJSONObject("geometry")?.optJSONArray("coordinates") ?: continue
+            // GeoJSON ghi kinh độ trước vĩ độ
+            val lon = c.optDouble(0).takeUnless { it.isNaN() } ?: continue
+            val lat = c.optDouble(1).takeUnless { it.isNaN() } ?: continue
+            val street = listOf(text(p, "housenumber"), text(p, "street")).filterNotNull().joinToString(" ").ifEmpty { null }
+            val parts = listOf(text(p, "name"), street, text(p, "locality"), text(p, "district"), text(p, "city"), text(p, "county"), text(p, "state"))
+            val label = parts.filterNotNull().distinctBy { it.lowercase() }.joinToString(", ")
             places += Place(label.ifEmpty { coordinateLabel(LatLng(lat, lon)) }, LatLng(lat, lon))
         }
         return places
     }
+
+    /**
+     * Gộp kết quả tìm nơi chốn (thành phố, phường, xã) với kết quả tìm mọi thứ: Photon xếp đường, cầu mang tên thành
+     * phố lên trước chính thành phố đó, nên nơi chốn đứng đầu. Nhãn trùng chỉ giữ một, tối đa [SEARCH_LIMIT] nơi.
+     */
+    fun mergePlaces(places: List<Place>, others: List<Place>): List<Place> =
+        (places + others).distinctBy { it.label.lowercase() }.take(SEARCH_LIMIT)
+
+    private fun text(o: JSONObject, key: String): String? = o.optString(key).trim().takeIf { it.isNotEmpty() }
 
     /**
      * Tên nơi gần một điểm đổi pin, từ kết quả tra ngược của Nominatim: hai phần cuối của địa chỉ sau khi bỏ mã bưu
@@ -64,9 +97,6 @@ object OsmJson {
         if (parts.isEmpty()) return null
         return parts.takeLast(2).joinToString(", ")
     }
-
-    /** Tên đầy đủ để chọn trong danh sách kết quả: bỏ mã bưu chính và tên nước vì chỉ tìm trong Việt Nam. */
-    fun shortName(displayName: String): String = nameParts(displayName).joinToString(", ")
 
     private fun nameParts(displayName: String): List<String> =
         displayName.split(',').map { it.trim() }.filter { it.isNotEmpty() && it != COUNTRY && !POSTCODE.matches(it) }

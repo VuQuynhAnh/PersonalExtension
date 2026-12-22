@@ -1,4 +1,4 @@
-package com.personalextension.navrelay
+package com.personalextension.swapplan.nav
 
 import android.app.Notification
 import android.app.NotificationManager
@@ -8,6 +8,8 @@ import android.os.Build
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import com.personalextension.core.PluginSwitch
+import com.personalextension.swapplan.SwapPlanPlugin
 
 /**
  * Đọc thông báo dẫn đường của Google Maps rồi phát lại cho đồng hồ (NAV-UC01/BR-2..BR-4). Android cho dịch vụ này
@@ -18,7 +20,8 @@ class NavListenerService : NotificationListenerService() {
 
     override fun onListenerConnected() {
         instance = this
-        if (!NavSettings(this).relayOn) {
+        // Tiện ích đã tắt từ trước khi có phần chỉ đường thì dịch vụ vẫn ở trạng thái khai trong manifest: không nghe
+        if (!NavSettings(this).relayOn || !PluginSwitch.isEnabled(this, SwapPlanPlugin.ID)) {
             requestUnbind()
             return
         }

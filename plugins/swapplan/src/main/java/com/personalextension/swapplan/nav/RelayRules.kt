@@ -1,4 +1,4 @@
-package com.personalextension.navrelay
+package com.personalextension.swapplan.nav
 
 /** Việc chuyển của chuyến đang dẫn: chỉ dẫn đã phát gần nhất và các mốc khoảng cách đã báo cho chỉ dẫn đó. */
 data class RelayState(val instruction: String? = null, val firedMarks: Set<Int> = emptySet())

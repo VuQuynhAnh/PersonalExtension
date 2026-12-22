@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +35,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -55,29 +60,49 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.personalextension.core.ui.SectionCard
+import com.personalextension.swapplan.nav.NavContent
 import kotlin.math.roundToInt
 
-// Màn Chặng đổi pin (SWP-UC01): phần nhập gọn kiểu app bản đồ, kết quả là lộ trình dọc từ điểm đi tới điểm đến,
-// mỗi lần đổi pin là một mốc, mỗi chặng có thanh pin ước từ đầu tới cuối chặng (SWP-UC01/BR-5).
+// Màn Chặng đổi pin: tab Lập chặng (SWP-UC01) có phần nhập gọn kiểu app bản đồ, kết quả là lộ trình dọc từ điểm đi
+// tới điểm đến, mỗi lần đổi pin là một mốc, mỗi chặng có thanh pin ước từ đầu tới cuối chặng (SWP-UC01/BR-5); tab Chỉ
+// đường lên đồng hồ (NAV-UC01).
 
 @Composable
 internal fun SwapScreen(a: MainActivity) {
-    val busy = a.busy
-    val scroll = rememberScrollState()
+    // Giữ ở đây để sang tab Chỉ đường rồi quay lại vẫn ở đúng chỗ đang xem
+    val planScroll = rememberScrollState()
     var resultTop by remember { mutableIntStateOf(0) }
     // Lập chặng xong thì cuộn tới lộ trình; chờ một khung hình để lộ trình mới đã được đặt chỗ
     LaunchedEffect(a.planCount) {
         if (a.planCount == 0) return@LaunchedEffect
         withFrameNanos { }
-        scroll.animateScrollTo(resultTop)
+        planScroll.animateScrollTo(resultTop)
     }
+    Column(Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = a.tab) {
+            Tab(selected = a.tab == MainActivity.TAB_PLAN, onClick = { a.tab = MainActivity.TAB_PLAN }, text = { Text("Lập chặng") })
+            Tab(selected = a.tab == MainActivity.TAB_NAV, onClick = { a.tab = MainActivity.TAB_NAV }, text = { Text("Chỉ đường") })
+        }
+        if (a.tab == MainActivity.TAB_NAV) {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp)) {
+                NavContent(a.nav)
+            }
+        } else {
+            PlanTab(a, planScroll) { resultTop = it }
+        }
+    }
+}
+
+@Composable
+private fun PlanTab(a: MainActivity, scroll: ScrollState, onResultTop: (Int) -> Unit) {
+    val busy = a.busy
     Column(
         Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("Chặng đổi pin", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Text(
-            "Biết trước khoảng nào trên đường phải đổi pin, rồi xem tủ còn pin quanh đó trong VinFast E-Scooter.",
+            "Biết trước khoảng nào trên đường phải đổi pin, xem tủ còn pin quanh đó trong VinFast E-Scooter, rồi dẫn đường bằng Google Maps với chỉ dẫn rẽ trên đồng hồ.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -94,10 +119,10 @@ internal fun SwapScreen(a: MainActivity) {
         }
         a.message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         a.trip?.let { trip ->
-            Box(Modifier.onGloballyPositioned { resultTop = it.positionInParent().y.roundToInt() }) { RouteCard(a, trip) }
+            Box(Modifier.onGloballyPositioned { onResultTop(it.positionInParent().y.roundToInt()) }) { RouteCard(a, trip) }
         }
         Text(
-            "Dữ liệu bản đồ © OpenStreetMap. Tìm đường xe máy bằng Valhalla trên máy chủ của FOSSGIS.",
+            "Dữ liệu bản đồ © OpenStreetMap. Tìm nơi bằng Photon của komoot, tìm đường xe máy bằng Valhalla trên máy chủ của FOSSGIS.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -142,6 +167,7 @@ private fun EndpointInput(a: MainActivity, e: Endpoint, enabled: Boolean) {
                     focus.clearFocus()
                     a.search(e)
                 }
+                val searching = e in a.searching
                 OutlinedTextField(
                     value = a.query(e),
                     onValueChange = { a.setQuery(e, it) },
@@ -151,7 +177,11 @@ private fun EndpointInput(a: MainActivity, e: Endpoint, enabled: Boolean) {
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     keyboardActions = KeyboardActions(onSearch = { search() }),
                     trailingIcon = {
-                        TextButton(onClick = search, enabled = enabled && a.query(e).isNotBlank()) { Text("Tìm") }
+                        if (searching) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        } else {
+                            TextButton(onClick = search, enabled = enabled && a.query(e).isNotBlank()) { Text("Tìm") }
+                        }
                     },
                 )
             }
@@ -277,6 +307,7 @@ private fun RouteCard(a: MainActivity, trip: Trip) {
             }
             TimelineRow(Node.END, lineAbove = true, lineBelow = false) {
                 PlaceLine(trip.to.label, "còn ~${trip.arrivePercent} %")
+                FilledTonalButton(onClick = { a.navigate(trip.to.point) }) { Text("Dẫn đường tới điểm đến") }
             }
         }
         Text(
@@ -319,6 +350,7 @@ private fun LegRow(leg: SwapLeg) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StopRow(a: MainActivity, s: TripStop) {
     TimelineRow(Node.SWAP, lineAbove = true, lineBelow = true) {
@@ -336,7 +368,9 @@ private fun StopRow(a: MainActivity, s: TripStop) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Ba nút không vừa một dòng trên màn hẹp: dòng tự xuống
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilledTonalButton(onClick = { a.navigate(s.point) }) { Text("Dẫn đường") }
             FilledTonalButton(onClick = { a.openMap(s) }) { Text("Bản đồ") }
             FilledTonalButton(onClick = { a.openEScooter() }) { Text("E-Scooter") }
         }

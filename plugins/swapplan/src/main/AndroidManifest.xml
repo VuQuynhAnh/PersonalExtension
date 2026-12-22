@@ -1,17 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Tiện ích Chặng đổi pin của Personal Extension (SWP-UC01). Chỉ có một màn hình, không có việc nền -->
+<!-- Tiện ích Chặng đổi pin của Personal Extension: lập chặng đổi pin (SWP-UC01) và chuyển chỉ dẫn rẽ của Google Maps
+     lên đồng hồ (NAV-UC01). Chỉ đọc thông báo của Google Maps, không lưu nội dung; chỉ dẫn phát lại thành thông báo
+     của chính app để app đồng hồ chuyển sang đồng hồ -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Tìm nơi, tra tên nơi (Nominatim) và tìm đường xe máy (Valhalla của FOSSGIS) -->
+    <!-- Tìm nơi (Photon), tra tên nơi (Nominatim) và tìm đường xe máy (Valhalla của FOSSGIS) -->
     <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- Nút "Vị trí hiện tại" của điểm đi: chỉ đọc lúc màn tiện ích đang mở, không cần "Luôn cho phép" -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Nút "Vị trí hiện tại" của điểm đi chỉ đọc lúc màn tiện ích đang mở. Cảnh báo quá tốc độ (NAV-UC01/BR-9) đọc
+         tốc độ GPS khi Google Maps đang dẫn đường: lúc lái app không hiện màn hình nào nên cần "Luôn cho phép"; vị trí
+         chỉ dùng trong bộ nhớ, không lưu, không gửi đi -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
-    <!-- Android 11+ ẩn app khác: khai để mở được VinFast E-Scooter từ một lần đổi pin -->
+    <!-- Android 11+ ẩn app khác: khai để mở VinFast E-Scooter, biết đã cài Google Maps, mở Maps dẫn đường -->
     <queries>
         <package android:name="vn.vinfast.ecosystem" />
+        <package android:name="com.google.android.apps.maps" />
     </queries>
 
     <application>
@@ -23,5 +31,17 @@
             android:exported="false"
             android:label="@string/swapplan_app_name"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Hệ thống phải gọi được dịch vụ nên exported="true"; chỉ hệ thống có quyền BIND_NOTIFICATION_LISTENER_SERVICE
+             mới nối được, và chỉ khi người dùng cho phép đọc thông báo -->
+        <service
+            android:name=".nav.NavListenerService"
+            android:exported="true"
+            android:label="@string/swapplan_nav_listener_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

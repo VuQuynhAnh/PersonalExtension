@@ -11,8 +11,7 @@ chạy nền và gỡ widget của nó; cài đặt và dữ liệu vẫn giữ.
 | **Gmail Assistant** | Tự kiểm Gmail và Google Chat theo khung giờ rồi phát thông báo, vì thông báo Gmail trên máy đích không đáng tin. Đang là **PoC đo khả năng chạy nền**. Chỉ quyền đọc, chỉ lấy metadata |
 | **Lịch âm** | Lịch âm Việt Nam, đổi ngày âm ↔ dương, widget lịch tháng 4x4 và **ô ngày 1x1** (thứ, ngày dương, ngày âm hôm nay). Chạy hoàn toàn trên máy |
 | **Khoanh tìm** | Thay Circle to Search của Google (máy đích không có): giữ **thanh kích hoạt** (đặt ở đâu tuỳ ý bằng toạ độ) vài giây hoặc bấm ô Cài đặt nhanh → chụp màn hình → khoanh thứ cần tìm → gửi sang **Google Lens** hoặc **Gemini** |
-| **Chỉ đường lên đồng hồ** | Đang dẫn đường bằng Google Maps thì mỗi chỉ dẫn rẽ thành một thông báo ngắn ("← 200 m · Rẽ trái vào …") để app đồng hồ (Huawei Health…) chuyển sang đồng hồ; đồng hồ rung khi có chỉ dẫn mới và khi tới gần chỗ rẽ. Cho đồng hồ không cài được app bản đồ (Huawei Band) |
-| **Chặng đổi pin** | Đi xa bằng xe máy điện VinFast thuê pin: nhập điểm đi, điểm đến và tình trạng pin, app tìm đường xe máy ngắn nhất rồi chỉ ra **khoảng nào trên đường phải đổi pin**. Xem tủ còn pin quanh đó trong app VinFast E-Scooter |
+| **Chặng đổi pin** | Đi xa bằng xe máy điện VinFast thuê pin: nhập điểm đi, điểm đến và tình trạng pin, app tìm đường xe máy ngắn nhất rồi chỉ ra **khoảng nào trên đường phải đổi pin**. Xem tủ còn pin quanh đó trong app VinFast E-Scooter, bấm **Dẫn đường** để Google Maps dẫn tới. Tab **Chỉ đường**: đang dẫn đường bằng Google Maps thì mỗi chỉ dẫn rẽ thành một thông báo ngắn ("200 m rẽ trái") để app đồng hồ (Huawei Health…) chuyển sang đồng hồ, kèm cảnh báo quá tốc độ. Cho đồng hồ không cài được app bản đồ (Huawei Band) |
 
 Chuyển từ app cũ (Gmail Assistant `app.gmailassistant`, Lịch âm `app.mylunarcalendar`): PEX là app mới, cài song song
 được. Gmail phải tạo thêm OAuth client cho package mới (Bước 3) và đăng nhập lại; chỉ bật theo dõi ở **một** app để
@@ -216,14 +215,16 @@ thứ cần tìm → chọn **Google Lens**, **Gemini** hoặc **Chia sẻ…** 
   thoại chụp → bật "Hiện cửa sổ bật lên khi chạy nền" (nút "Mở cài đặt app"). Vùng ở mép làm khó vuốt Quay lại → dời
   vùng lên cao hoặc thu hẹp.
 
-## Chỉ đường lên đồng hồ
+## Chỉ đường lên đồng hồ (tab Chỉ đường của Chặng đổi pin)
 
-Cách dùng: bắt đầu dẫn đường trong Google Maps như bình thường. App đọc thông báo dẫn đường của Maps (thông báo thường
+Cách dùng: bấm **Dẫn đường** ở tab Lập chặng, hoặc bắt đầu dẫn đường trong Google Maps như bình thường. App đọc thông báo dẫn đường của Maps (thông báo thường
 trực mà app đồng hồ bỏ qua) và phát lại thành thông báo thường thật gọn: tiêu đề (dòng chữ to) là khoảng cách và
 hành động (**200 m rẽ trái**), dòng nhỏ bên dưới là câu đầy đủ của Maps (tên đường, lối ra vòng xuyến). Đồng hồ nhận được qua app đồng hồ như mọi thông báo khác. Trên đồng hồ chỉ có chữ, không có bản đồ: bản đồ cần
 app chạy trên đồng hồ, mà Huawei Band không có AppGallery để cài app.
 
-- **Cài lần đầu:** mở tiện ích → **Cho phép đọc thông báo** (app chỉ xét thông báo của Google Maps, bỏ qua app khác,
+- **Từ bản gộp vào Chặng đổi pin:** Chỉ đường không còn là tiện ích riêng. Quyền đọc thông báo cũ không dùng được nữa:
+  mở tab Chỉ đường → **Cho phép đọc thông báo** một lần; mốc báo và ngưỡng tốc độ trở về mặc định.
+- **Cài lần đầu:** mở Chặng đổi pin → tab **Chỉ đường** → **Cho phép đọc thông báo** (app chỉ xét thông báo của Google Maps, bỏ qua app khác,
   không lưu nội dung). Nút cho phép bị mờ vì app cài từ tệp APK: Cài đặt app → ⋮ → **Cho phép cài đặt bị hạn chế**.
   Cho phép thông báo. Trong Huawei Health → Thông báo → bật **Personal Extension**.
 - **Khi nào báo:** luôn báo khi có chỉ dẫn mới; báo thêm khi còn 1 km / 500 m / 200 m / 50 m (chọn được, mặc định
@@ -233,7 +234,9 @@ app chạy trên đồng hồ, mà Huawei Band không có AppGallery để cài 
 - **Thử cho đồng hồ:** bấm, về màn hình chính rồi khoá máy: sau 8 giây đồng hồ nhận chỉ dẫn mẫu "200 m rẽ trái". Không
   tới thì bật tiếng cho kênh **Chỉ dẫn rẽ**
   (kênh mặc định không kêu, không rung trên điện thoại vì Maps đã đọc chỉ dẫn).
-- **Chỉ dẫn gần nhất:** màn tiện ích hiện chữ Maps vừa gửi và chữ đã chuyển, để kiểm khi đồng hồ hiện sai.
+- **Cảnh báo quá tốc độ:** chọn ngưỡng (40–120 km/h, mặc định tắt) rồi cho vị trí "Luôn cho phép"; đang dẫn đường mà
+  đi nhanh hơn ngưỡng khoảng 3 giây thì đồng hồ rung "Quá tốc độ: 62 km/h".
+- **Chỉ dẫn gần nhất:** tab Chỉ đường hiện chữ Maps vừa gửi và chữ đã chuyển, để kiểm khi đồng hồ hiện sai.
 - **Lưu ý:** app đồng hồ thường chỉ chuyển khi điện thoại khoá màn hình. Tắt chuyển chỉ dẫn hay tắt tiện ích thì app
   thôi đọc thông báo.
 
@@ -241,14 +244,16 @@ app chạy trên đồng hồ, mà Huawei Band không có AppGallery để cài 
 
 Cách dùng trước một chuyến xa bằng xe máy điện:
 
-1. **Điểm đi, điểm đến** xếp chồng như app bản đồ: bấm **Dùng vị trí hiện tại**, hoặc gõ tên nơi rồi bấm **Tìm** và
-   chọn trong danh sách (tối đa 5 nơi ở Việt Nam). Có thể gõ thẳng toạ độ "21.0245, 105.8412". Nút **⇅** đảo hai
-   điểm cho chuyến về.
+1. **Điểm đi, điểm đến** xếp chồng như app bản đồ: bấm **Dùng vị trí hiện tại**, hoặc gõ tên nơi: ngừng gõ 1 giây là
+   danh sách tự hiện (tối đa 5 nơi ở Việt Nam), chọn một nơi. Có thể gõ thẳng toạ độ "21.0245, 105.8412" rồi bấm
+   **Tìm**. Nút **⇅** đảo hai điểm cho chuyến về.
 2. **Pin hiện tại:** kéo thanh trượt. Dòng dưới là **tầm đi khi pin đầy** (mặc định 70 km; đặt theo xe của bạn) và
    **đổi khi còn** (mặc định 20 %): bấm **Sửa** để đổi, app nhớ cho lần sau.
 3. **Lập chặng:** app tìm đường xe máy ngắn nhất (không đi cao tốc), chia chặng rồi cuộn tới **lộ trình dọc**: điểm
    đi → các chặng (thanh pin, số km, pin đầu → cuối chặng) → các lần đổi ⚡ ("đổi trước km X", tên xã/phường gần đó,
-   khoảng nên tìm tủ, nút **Bản đồ** và **E-Scooter**) → điểm đến kèm % pin ước còn.
+   khoảng nên tìm tủ, nút **Dẫn đường**, **Bản đồ** và **E-Scooter**) → điểm đến kèm % pin ước còn và nút
+   **Dẫn đường tới điểm đến**.
+4. **Dẫn đường:** mở Google Maps dẫn đường kiểu xe hai bánh; chỉ dẫn rẽ tự lên đồng hồ nếu tab Chỉ đường đã bật.
 
 - **Cách tính:** lần đổi đầu ở km = tầm × (pin hiện tại − ngưỡng) %; đổi xong coi như pin đầy, mỗi chặng sau dài
   tầm × (100 − ngưỡng) %. Ví dụ tầm 70 km, ngưỡng 20 %, pin 80 %, chuyến 150 km: đổi trước km 42 và km 98, tới nơi còn
@@ -257,8 +262,8 @@ Cách dùng trước một chuyến xa bằng xe máy điện:
   E-Scooter xem tủ còn pin quanh đó.
 - **Chuyến gần nhất** được lưu trên máy, mất mạng giữa đường vẫn xem lại được.
 - **Dữ liệu và máy chủ:** bản đồ OpenStreetMap; tìm đường bằng Valhalla trên máy chủ miễn phí của FOSSGIS, tìm nơi
-  bằng Nominatim. App gửi chữ bạn gõ để tìm, toạ độ điểm đi, điểm đến và các điểm đổi tới các máy chủ này, không gửi
-  gì khác. Máy chủ miễn phí có lúc bận: thử lại sau ít phút. Thấy bản đồ sai → **Báo lỗi bản đồ**.
+  bằng Photon của komoot (máy chủ làm cho tìm khi đang gõ), tên nơi gần điểm đổi bằng Nominatim. App gửi chữ bạn gõ để
+  tìm, toạ độ điểm đi, điểm đến và các điểm đổi tới các máy chủ này, không gửi gì khác. Máy chủ miễn phí có lúc bận: thử lại sau ít phút. Thấy bản đồ sai → **Báo lỗi bản đồ**.
 
 ## Giờ thông báo (Gmail Assistant)
 
@@ -305,8 +310,7 @@ Mỗi tiện ích là một module, chỉ phụ thuộc `core`; không tiện í
 | `:plugins:gmail` | `plugins/gmail/` | Tiện ích Gmail Assistant (bảng dưới) |
 | `:plugins:lunarcalendar` | `plugins/lunarcalendar/` | Tiện ích Lịch âm: `LunarCalendar.kt` (thuật toán Hồ Ngọc Đức, múi giờ +7, can chi, tiết khí), `Holidays.kt`, `MonthGrid.kt` + `DayText.kt`, `MainActivity.kt` (View dựng trong code), `MonthWidgetProvider.kt` (lịch tháng, báo thức nửa đêm), `DayWidgetProvider.kt` (ô ngày 1x1), `AppTheme.kt` (sáng/tối) |
 | `:plugins:circlesearch` | `plugins/circlesearch/` | Tiện ích Khoanh tìm: `TriggerZoneService.kt` (vùng kích hoạt nổi), `ZoneGeometry.kt` (vị trí, cỡ, toạ độ của thanh), `EditZoneActivity.kt` (màn kéo thả), `ConsentActivity.kt` + `CaptureService.kt` (xin quyền, chụp một khung hình), `SelectActivity.kt` + `CropMath.kt` (khoanh, khung bao), `ShareTargets.kt` (gửi Lens/Gemini qua FileProvider), `CaptureTileService.kt` (ô Cài đặt nhanh), `MainActivity.kt` (màn cài đặt Compose) |
-| `:plugins:navrelay` | `plugins/navrelay/` | Tiện ích Chỉ đường lên đồng hồ: `NavListenerService.kt` (đọc thông báo Google Maps), `NavParser.kt` (tách khoảng cách, chỉ dẫn, hành động ngắn), `RelayRules.kt` (khi nào báo), `RelayNotify.kt` (thông báo cho đồng hồ), `MainActivity.kt` (màn cài đặt Compose) |
-| `:plugins:swapplan` | `plugins/swapplan/` | Tiện ích Chặng đổi pin: `SwapPlanner.kt` (chia chặng, kiểm thông số), `RouteLine.kt` (giải mã tuyến, điểm theo km), `OsmJson.kt` (truy vấn, đọc kết quả Nominatim/Valhalla), `OsmClient.kt` (gọi máy chủ, ≤ 1 truy vấn/giây), `CurrentLocation.kt`, `Trip.kt` + `SwapSettings.kt` (chuyến gần nhất), `MainActivity.kt` (trạng thái, việc của màn), `SwapScreen.kt` (giao diện Compose: nhập, lộ trình dọc) |
+| `:plugins:swapplan` | `plugins/swapplan/` | Tiện ích Chặng đổi pin: `SwapPlanner.kt` (chia chặng, kiểm thông số), `RouteLine.kt` (giải mã tuyến, điểm theo km), `OsmJson.kt` (truy vấn, đọc kết quả Photon/Nominatim/Valhalla, khi nào tự tìm), `OsmClient.kt` (gọi máy chủ; Nominatim, Valhalla ≤ 1 truy vấn/giây), `CurrentLocation.kt`, `Trip.kt` + `SwapSettings.kt` (chuyến gần nhất), `MainActivity.kt` (trạng thái, việc của màn, tự tìm sau 1 giây, dẫn đường), `SwapScreen.kt` (giao diện Compose: hai tab, nhập, lộ trình dọc). Gói `nav/` là tab Chỉ đường: `NavListenerService.kt` (đọc thông báo Google Maps), `NavParser.kt` (tách khoảng cách, chỉ dẫn, hành động ngắn), `RelayRules.kt` (khi nào báo), `RelayNotify.kt` (thông báo cho đồng hồ), `SpeedRules.kt` + `SpeedWatch.kt` (cảnh báo tốc độ), `NavTab.kt` (tab cài đặt Compose) |
 
 Thêm tiện ích: tạo module `plugins/<tên>/` (tài nguyên đặt tiền tố riêng), thêm vào `settings.gradle.kts`, cài đặt
 `Plugin`, thêm một dòng vào `PluginRegistry`.

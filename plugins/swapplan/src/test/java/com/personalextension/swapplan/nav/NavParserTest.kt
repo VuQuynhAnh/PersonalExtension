@@ -1,4 +1,4 @@
-package com.personalextension.navrelay
+package com.personalextension.swapplan.nav
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
